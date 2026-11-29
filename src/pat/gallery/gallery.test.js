@@ -1,6 +1,24 @@
-import pattern from "./gallery";
-import { jest } from "@jest/globals";
+import Pattern from "./gallery";
+import events from "../../core/events";
 import utils from "../../core/utils";
+import { jest } from "@jest/globals";
+
+const mock_pswp_options = (instance) => {
+    // Make PhotoSwipe work in jsdom, which has no layout:
+    // Disable the animations and define a viewport and image sizes.
+    jest.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+    jest.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(1000);
+    for (const image of instance.images) {
+        image.w = 100;
+        image.h = 100;
+    }
+    const orig_pswp_options = instance.pswp_options.bind(instance);
+    return jest.spyOn(instance, "pswp_options").mockImplementation(() => ({
+        ...orig_pswp_options(),
+        showAnimationDuration: 0,
+        hideAnimationDuration: 0,
+    }));
+};
 
 describe("pat-gallery", function () {
     beforeEach(function () {
@@ -9,6 +27,8 @@ describe("pat-gallery", function () {
 
     afterEach(function () {
         document.body.innerHTML = "";
+        document.body.style.overflow = "";
+        jest.restoreAllMocks();
     });
 
     describe("Gallery tests", function () {
@@ -28,29 +48,32 @@ describe("pat-gallery", function () {
             `;
             const el = document.querySelector(".pat-gallery");
 
-            const instance = new pattern(el);
+            const instance = new Pattern(el);
 
             const spy_init_trigger = jest.spyOn(instance, "initialize_trigger");
 
             // Create a spy that prevents the actual PhotoSwipe initialization
-            const spy_init_gallery = jest.spyOn(instance, "initialize_gallery").mockImplementation((e) => {
-                e.preventDefault();
-                // Just return without initializing PhotoSwipe
-                return;
-            });
+            const spy_init_gallery = jest
+                .spyOn(instance, "initialize_gallery")
+                .mockImplementation((e) => {
+                    e.preventDefault();
+                    // Just return without initializing PhotoSwipe
+                    return;
+                });
 
-            jest.spyOn(instance, "pswp_options").mockImplementation(function () {
-                return { getThumbBoundsFn: () => ({ x:0, y:0, w:100 }) };
-            });
-
-            await utils.timeout(1);
+            await events.await_pattern_init(instance);
 
             expect(spy_init_trigger).toHaveBeenCalled();
+            expect(el["pattern-gallery"]).toBe(instance);
 
             expect(document.getElementById("photoswipe-template")).toBeTruthy();
 
+            expect(instance.images).toEqual([
+                { w: 0, h: 0, src: "full-1.jpg", title: "title a1" },
+                { w: 0, h: 0, src: "full-2.jpg", title: "title img2" },
+            ]);
+
             const ev = new Event("click");
-            ev.tagName = "A";
             const spy_preventDefault = jest.spyOn(ev, "preventDefault");
             document.querySelector(".a1").dispatchEvent(ev);
 
@@ -70,22 +93,20 @@ describe("pat-gallery", function () {
             `;
             const el = document.querySelector(".pat-gallery");
 
-            const instance = new pattern(el);
+            const instance = new Pattern(el);
 
             const spy_init_trigger = jest.spyOn(instance, "initialize_trigger");
 
             // Create a spy that prevents the actual PhotoSwipe initialization
-            const spy_init_gallery = jest.spyOn(instance, "initialize_gallery").mockImplementation((e) => {
-                e.preventDefault();
-                // Just return without initializing PhotoSwipe
-                return;
-            });
+            const spy_init_gallery = jest
+                .spyOn(instance, "initialize_gallery")
+                .mockImplementation((e) => {
+                    e.preventDefault();
+                    // Just return without initializing PhotoSwipe
+                    return;
+                });
 
-            jest.spyOn(instance, "pswp_options").mockImplementation(function () {
-                return { getThumbBoundsFn: () => ({ x:0, y:0, w:100 }) };
-            });
-
-            await utils.timeout(1);
+            await events.await_pattern_init(instance);
 
             expect(spy_init_trigger).toHaveBeenCalledTimes(1);
 
@@ -100,14 +121,85 @@ describe("pat-gallery", function () {
             await utils.timeout(1); // wait for MutationObserver
 
             expect(spy_init_trigger).toHaveBeenCalledTimes(2);
+            expect(instance.images.length).toBe(2);
 
             const ev = new Event("click");
-            ev.tagName = "A";
             const spy_preventDefault = jest.spyOn(ev, "preventDefault");
             document.querySelector(".a2").dispatchEvent(ev);
 
             expect(spy_init_gallery).toHaveBeenCalled();
             expect(spy_preventDefault).toHaveBeenCalled();
+        });
+
+        it("Opens the gallery at the clicked item.", async function () {
+            document.body.innerHTML = `
+              <section
+                  class="pat-gallery"
+                  data-pat-gallery="item-selector: .item">
+                <div class="item"><img src="thumb-1.jpg" /></div>
+                <div class="item"><img src="thumb-2.jpg" /></div>
+                <div class="item"><img src="thumb-3.jpg" /></div>
+              </section>
+            `;
+            const el = document.querySelector(".pat-gallery");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            const spy_pswp_options = mock_pswp_options(instance);
+
+            el.querySelectorAll(".item")[2].dispatchEvent(new Event("click"));
+
+            expect(spy_pswp_options).toHaveBeenCalledTimes(1);
+            expect(instance.gallery).toBeTruthy();
+            expect(instance.gallery.options.index).toBe(2);
+            expect(instance.template.hasAttribute("hidden")).toBe(false);
+
+            instance.gallery.close();
+        });
+    });
+
+    describe("Destroy", function () {
+        it("Cleans up when destroyed.", async function () {
+            document.body.innerHTML = `
+              <section class="pat-gallery">
+                <a class="a1" href="full-1.jpg"><img src="thumb-1.jpg" /></a>
+              </section>
+            `;
+            const el = document.querySelector(".pat-gallery");
+            const a1 = el.querySelector(".a1");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            mock_pswp_options(instance);
+
+            // Open the gallery.
+            a1.dispatchEvent(new Event("click"));
+            const gallery = instance.gallery;
+            expect(gallery).toBeTruthy();
+            const spy_gallery_destroy = jest.spyOn(gallery, "destroy");
+            const spy_disconnect = jest.spyOn(instance.observer, "disconnect");
+            const spy_init_trigger = jest.spyOn(instance, "initialize_trigger");
+            const spy_init_gallery = jest.spyOn(instance, "initialize_gallery");
+
+            el.remove();
+            await utils.timeout(1); // wait for the automatic destroy.
+
+            expect(instance.destroyed).toBe(true);
+            expect(el["pattern-gallery"]).toBeUndefined();
+            expect(spy_disconnect).toHaveBeenCalledTimes(1);
+            expect(spy_gallery_destroy).toHaveBeenCalledTimes(1);
+            expect(instance.gallery).toBe(null);
+            // The overlay is hidden again.
+            expect(instance.template.hasAttribute("hidden")).toBe(true);
+
+            // No more reinitialization on changes.
+            el.appendChild(document.createElement("a"));
+            await utils.timeout(1);
+            expect(spy_init_trigger).not.toHaveBeenCalled();
+
+            // The click handler was removed.
+            a1.dispatchEvent(new Event("click"));
+            expect(spy_init_gallery).not.toHaveBeenCalled();
         });
     });
 });

@@ -1,9 +1,9 @@
 // pat-gallery - A gallery pattern.
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
 import dom from "../../core/dom";
-import events from "../../core/events";
 import logging from "../../core/logging";
+import registry from "../../core/registry";
 import utils from "../../core/utils";
 
 const log = logging.getLogger("pat.gallery");
@@ -18,12 +18,16 @@ parser.addArgument("effect-duration", 250);
 let PhotoSwipe;
 let PhotoSwipeUI;
 
-export default Base.extend({
-    name: "gallery",
-    trigger: ".pat-gallery",
-    orig_body_overflow: "auto",
+class Pattern extends BasePattern {
+    static name = "gallery";
+    static trigger = ".pat-gallery";
+    static parser = parser;
 
-    images: [],
+    orig_body_overflow = "auto";
+    images = [];
+    image_wrapper_els = [];
+    observer = null;
+    gallery = null;
 
     async init() {
         if (window.__patternslib_import_styles) {
@@ -33,25 +37,36 @@ export default Base.extend({
         PhotoSwipe = (await import("photoswipe")).default;
         PhotoSwipeUI = (await import("photoswipe/dist/photoswipe-ui-default")).default; // prettier-ignore
 
-        this.options = parser.parse(this.el, this.options);
-
         this.template = await this.get_template();
+        if (this.destroyed) {
+            return;
+        }
 
-        const gallery_observer = new MutationObserver(
-            this.initialize_trigger.bind(this)
-        );
-        gallery_observer.observe(this.el, {
+        this.observer = new MutationObserver(this.initialize_trigger.bind(this));
+        this.observer.observe(this.el, {
             subtree: true,
             childList: true,
         });
 
         this.initialize_trigger();
-    },
+    }
+
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        this.observer?.disconnect();
+        // Close an open gallery overlay. The overlay template lives outside
+        // of the pattern element and would otherwise stay open.
+        this.gallery?.destroy();
+        this.gallery = null;
+        super.destroy();
+    }
 
     async get_template() {
         // Check for already defined templates.
         let template = document.querySelector(
-            ".pat-gallery__template-wrapper, #photoswipe-template"
+            ".pat-gallery__template-wrapper, #photoswipe-template",
         );
         // Otherwise, use default template.
         if (!template) {
@@ -63,7 +78,7 @@ export default Base.extend({
             document.body.appendChild(template);
         }
         return template;
-    },
+    }
 
     pswp_options() {
         return {
@@ -77,19 +92,20 @@ export default Base.extend({
             // Fix reload on gallery close which was induced by a history back call.
             history: false,
         };
-    },
+    }
 
     initialize_trigger() {
         const image_wrapper_els = dom.querySelectorAllAndMe(
             this.el,
-            this.options.itemSelector
+            this.options.itemSelector,
         );
-        this.images = [...image_wrapper_els].map((it) => {
-            events.add_event_listener(
+        this.image_wrapper_els = [...image_wrapper_els];
+        this.images = this.image_wrapper_els.map((it) => {
+            this.add_event_listener(
                 it,
                 "click",
-                "pat-gallery--image_handler",
-                this.initialize_gallery.bind(this)
+                "image-handler",
+                this.initialize_gallery.bind(this),
             );
 
             const src =
@@ -107,7 +123,7 @@ export default Base.extend({
                 title: title,
             };
         });
-    },
+    }
 
     initialize_gallery(e) {
         const trigger_el = e.currentTarget;
@@ -123,17 +139,13 @@ export default Base.extend({
         e.preventDefault();
 
         // Get the index of the clicked gallery item in the list of images.
-        const index =
-            this.images
-                .map((it) => it.src)
-                .indexOf(
-                    trigger_el.getAttribute("href") || trigger_el.getAttribute("src")
-                ) || 0;
+        const index = Math.max(this.image_wrapper_els.indexOf(trigger_el), 0);
 
         const pswp_options = this.pswp_options();
         pswp_options.index = index; // start at clicked image
 
         const gallery = new PhotoSwipe(pswp_el, PhotoSwipeUI, this.images, pswp_options);
+        this.gallery = gallery;
 
         const gallery_reinit_sizes_debouncer = utils.debounce(() => {
             gallery.updateSize(true); // reinit Items
@@ -167,8 +179,15 @@ export default Base.extend({
             // show original overlay value on body after closing
             document.body.style.overflow = this.orig_body_overflow;
             this.template.setAttribute("hidden", "");
+            if (this.gallery === gallery) {
+                this.gallery = null;
+            }
         });
 
         gallery.init();
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
