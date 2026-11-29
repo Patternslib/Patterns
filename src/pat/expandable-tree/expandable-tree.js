@@ -1,21 +1,26 @@
 import $ from "jquery";
+import { BasePattern } from "../../core/basepattern";
 import inject from "../inject/inject";
 import Parser from "../../core/parser";
 import registry from "../../core/registry";
 
+// The parser is used for the folders (``li.folder[data-pat-expandable]``)
+// within the tree and not for the pattern element itself.
 export const parser = new Parser("expandable");
 parser.addArgument("load-content");
 
-var _ = {
-    name: "expandable",
-    trigger: "ul.pat-expandable",
-    jquery_plugin: true,
-    init: function ($el) {
+class Pattern extends BasePattern {
+    static name = "expandable";
+    static trigger = "ul.pat-expandable";
+
+    init() {
+        const $el = $(this.el);
+
         // make sure inject folders have a ul
         $el.find(".folder[data-pat-expandable]:not(:has(ul))").append("<ul />");
 
         // find all folders that contain a ul
-        var $folders = $el.find("li.folder:has(ul)");
+        const $folders = $el.find("li.folder:has(ul)");
 
         // inject span.toggle as first child of each folder
         $folders.prepend("<span class='toggle'></span>");
@@ -27,37 +32,36 @@ var _ = {
         $folders.filter(".open").trigger("patterns-folder-open");
 
         // wire spans as control elements
-        var $ctrls = $el.find("span.toggle");
-        $ctrls.each(function () {
-            var $ctrl = $(this),
-                $folder = $ctrl.parent();
-            $ctrl.on("click.pat-expandable", function () {
-                $folder
-                    .toggleClass("open closed")
-                    .filter(".open[data-pat-expandable]")
-                    .patExpandable("loadContent");
+        for (const ctrl of this.el.querySelectorAll("span.toggle")) {
+            this.add_event_listener(ctrl, "click", "toggle", () => {
+                const folder = ctrl.parentElement;
+                folder.classList.toggle("open");
+                folder.classList.toggle("closed");
+                if (folder.matches(".open[data-pat-expandable]")) {
+                    this.load_content(folder);
+                }
             });
-        });
-        return $el;
-    },
-    loadContent: function ($el) {
-        return $el.each(function () {
-            var $el = $(this),
-                url = parser.parse($el).loadContent,
-                components = url.split("#"),
-                base_url = components[0],
-                id = components[1] ? "#" + components[1] : "body",
-                opts = [
-                    {
-                        url: base_url,
-                        source: id,
-                        $target: $el.find("ul"),
-                        dataType: "html",
-                    },
-                ];
-            inject.execute(opts, $el);
-        });
-    },
-};
-registry.register(_);
-export default _;
+        }
+    }
+
+    load_content(folder) {
+        const $folder = $(folder);
+        const url = parser.parse($folder).loadContent;
+        const components = url.split("#");
+        const base_url = components[0];
+        const id = components[1] ? "#" + components[1] : "body";
+        const opts = [
+            {
+                url: base_url,
+                source: id,
+                $target: $folder.find("ul"),
+                dataType: "html",
+            },
+        ];
+        inject.execute(opts, $folder);
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
