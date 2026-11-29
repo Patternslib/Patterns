@@ -1,8 +1,8 @@
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import dom from "../../core/dom";
-import events from "../../core/events";
 import Parser from "../../core/parser";
+import registry from "../../core/registry";
 
 export const parser = new Parser("sortable");
 parser.addArgument("selector", "li");
@@ -12,22 +12,42 @@ parser.addArgument("drop"); // Callback function for when item is dropped (null)
 // BBB for the mockup sortable pattern.
 parser.addAlias("dragClass", "drag-class");
 
-export default Base.extend({
-    name: "sortable",
-    trigger: ".pat-sortable",
+class Pattern extends BasePattern {
+    static name = "sortable";
+    static trigger = ".pat-sortable";
+    static parser = parser;
 
-    init: function () {
+    init() {
         if (window.__patternslib_import_styles) {
             import("./_sortable.scss");
         }
+        this.$el = $(this.el);
         this.$form = this.$el.closest("form");
-        this.options = parser.parse(this.$el, false);
         this.recordPositions().initScrolling();
-        this.$el.on("pat-update", this.onPatternUpdate.bind(this));
-        this.$el.on("patterns-injected", this.recordPositions.bind(this));
-    },
 
-    onPatternUpdate: function (ev, data) {
+        // Use an instance specific namespace. The ``.pat-sortable``
+        // namespace is used for the drag handlers which are removed on
+        // drag end.
+        this.namespace = `pat-sortable--${this.uuid}`;
+        this.$el.on(`pat-update.${this.namespace}`, (ev, data) =>
+            this.onPatternUpdate(ev, data)
+        );
+        this.$el.on(`patterns-injected.${this.namespace}`, () =>
+            this.recordPositions()
+        );
+    }
+
+    destroy() {
+        if (this.$el) {
+            // Only clean up, if the pattern was initialized.
+            this.$el.off(`.${this.namespace}`);
+            this.$el.off(".pat-sortable");
+            this.$sortables?.off(".pat-sortable");
+        }
+        super.destroy();
+    }
+
+    onPatternUpdate(ev, data) {
         /* Handler which gets called when pat-update is triggered within
          * the .pat-sortable element.
          */
@@ -36,9 +56,9 @@ export default Base.extend({
             return;
         }
         this.recordPositions();
-    },
+    }
 
-    recordPositions: function () {
+    recordPositions() {
         // use only direct descendants to support nested lists
         this.$sortables = this.$el.children().filter(this.options.selector);
         this.$sortables.each(function (idx) {
@@ -48,11 +68,14 @@ export default Base.extend({
         });
         this.addHandles();
         return this;
-    },
+    }
 
-    addHandles: function () {
+    addHandles() {
         for (const sortable of this.$sortables) {
-            const handles = dom.querySelectorAllAndMe(sortable, ".sortable-handle");
+            // Ignore the handles of nested sortables.
+            const handles = dom
+                .querySelectorAllAndMe(sortable, ".sortable-handle")
+                .filter((handle) => handle.closest(this.trigger) === this.el);
             if (handles.length === 0) {
                 // TODO: we should change to a <button>.
                 const handle = document.createElement("a");
@@ -68,31 +91,20 @@ export default Base.extend({
 
             for (const handle of handles) {
                 // TODO: remove when element is a button.
-                events.add_event_listener(
-                    handle,
-                    "click",
-                    "pat-sortable--click",
-                    (e) => {
-                        e.preventDefault();
-                    }
+                this.add_event_listener(handle, "click", "handle-click", (e) => {
+                    e.preventDefault();
+                });
+                this.add_event_listener(handle, "dragstart", "handle-dragstart", (e) =>
+                    this.onDragStart(e)
                 );
-                events.add_event_listener(
-                    handle,
-                    "dragstart",
-                    "pat-sortable--dragstart",
-                    this.onDragStart.bind(this)
-                );
-                events.add_event_listener(
-                    handle,
-                    "dragend",
-                    "pat-sortable--dragend",
-                    this.onDragEnd.bind(this)
+                this.add_event_listener(handle, "dragend", "handle-dragend", (e) =>
+                    this.onDragEnd(e)
                 );
             }
         }
-    },
+    }
 
-    initScrolling: function () {
+    initScrolling() {
         // invisible scroll activation areas
         var scrollup = $('<div id="pat-scroll-up">&nbsp;</div>'),
             scrolldn = $('<div id="pat-scroll-dn">&nbsp;</div>'),
@@ -117,9 +129,9 @@ export default Base.extend({
             $("html,body").animate({ scrollTop: newpos }, 50, "linear");
         });
         return this;
-    },
+    }
 
-    onDragEnd: function (ev) {
+    onDragEnd(ev) {
         const $dragged = $(ev.target.closest(this.options.selector));
         $dragged.removeClass(this.options.dragClass);
         this.$sortables.off(".pat-sortable");
@@ -138,9 +150,9 @@ export default Base.extend({
             action: "changed",
             dom: $dragged[0],
         });
-    },
+    }
 
-    submitChangedAmount: function ($dragged) {
+    submitChangedAmount($dragged) {
         /* If we are in a form, then submit the form with the right amount
          * that the sortable element was moved up or down.
          */
@@ -162,9 +174,9 @@ export default Base.extend({
             }
         }
         return change;
-    },
+    }
 
-    onDragStart: function (ev) {
+    onDragStart(ev) {
         const $dragged = $(ev.target.closest(this.options.selector));
         var that = this;
         if (ev.dataTransfer) {
@@ -242,5 +254,9 @@ export default Base.extend({
             $dropTarget.removeClass("drop-target-above drop-target-below");
             ev.preventDefault();
         });
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
