@@ -1,7 +1,6 @@
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
-import events from "../../core/events";
 import inject from "../inject/inject";
 import registry from "../../core/registry";
 import utils from "../../core/utils";
@@ -17,19 +16,32 @@ parser.addArgument("panel-header-content", ":first:not(.header)");
 parser.addArgument("source", null); // If not given, the href should specify the source via a url fragment.
 parser.addArgument("target", "#pat-modal");
 
-export default Base.extend({
-    name: "modal",
-    jquery_plugin: true,
+class Pattern extends BasePattern {
+    static name = "modal";
     // div's are turned into modals
     // links, forms and subforms inject modals
-    trigger: "div.pat-modal, a.pat-modal, form.pat-modal, .pat-modal.pat-subform",
+    static trigger =
+        "div.pat-modal, a.pat-modal, form.pat-modal, .pat-modal.pat-subform";
+    static parser = parser;
 
-    async init($el, opts, trigger) {
+    is_open = false;
+    is_closing = false;
+
+    constructor(el, options, trigger) {
+        super(el, options);
+        // The injection trigger, passed by the registry when the modal was
+        // initialized as part of injected content.
+        this.injection_trigger = trigger;
+    }
+
+    async init() {
         if (window.__patternslib_import_styles) {
             import("./_modal.scss");
         }
 
-        this.options = parser.parse(this.$el, opts);
+        this.$el = $(this.el);
+
+        const trigger = this.injection_trigger;
         if (trigger && trigger.type === "injection") {
             $.extend(this.options, parser.parse($(trigger.element), {}, false, false));
         }
@@ -38,7 +50,7 @@ export default Base.extend({
         } else {
             await this._init_inject1();
         }
-    },
+    }
 
     async _init_inject1() {
         // This will get remote content via pat-inject, add the pat-modal class
@@ -63,12 +75,15 @@ export default Base.extend({
         if (!this.$el.closest("#pat-modal")) {
             $("#pat-modal").detach();
         }
-        this.$el.on("pat-inject-missingSource pat-inject-missingTarget", () => {
-            $("#pat-modal").detach();
-        });
+        this.$el.on(
+            `pat-inject-missingSource.${this.jquery_namespace} pat-inject-missingTarget.${this.jquery_namespace}`,
+            () => {
+                $("#pat-modal").detach();
+            }
+        );
 
         await inject.init(this.$el, opts);
-    },
+    }
 
     _init_div1() {
         // This is always called and will inject the modal in the page.
@@ -107,53 +122,76 @@ export default Base.extend({
         this.resize();
         this.setPosition();
 
+        this.is_open = true;
         $("body").addClass("modal-active");
         this.el.dispatchEvent(
             new Event("pat-modal-ready", { bubbles: true, cancelable: true })
         );
-    },
+    }
+
+    get jquery_namespace() {
+        // Instance scoped jQuery event namespace.
+        return `pat-modal--${this.uuid}`;
+    }
 
     _init_handlers() {
-        events.add_event_listener(this.el, "close-panel", "pat-modal--close-panel", () =>
-            this.destroy()
+        this.add_event_listener(this.el, "close-panel", "close-panel", () =>
+            this.close()
         );
 
-        $(document).on("keyup.pat-modal", this._onKeyUp.bind(this));
+        this.add_event_listener(document, "keyup", "close-on-escape", (ev) =>
+            this._onKeyUp(ev)
+        );
         if (this.options.closing.indexOf("outside") !== -1) {
-            $(document).on("click.pat-modal", this._onPossibleOutsideClick.bind(this));
+            this.add_event_listener(document, "click", "close-on-outside-click", (ev) =>
+                this._onPossibleOutsideClick(ev)
+            );
         }
-        $(window).on(
-            "resize.pat-modal-position",
-            utils.debounce(this.resize.bind(this), 400)
-        );
+
+        const debounced_resize = (timeout) =>
+            utils.debounce(() => {
+                if (!this.destroyed) {
+                    this.resize();
+                }
+            }, timeout);
+
+        this.add_event_listener(window, "resize", "resize", debounced_resize(400));
+
+        // These events are triggered via jQuery and cannot be caught with
+        // native event listeners. Use an instance scoped jQuery namespace,
+        // which is removed on destroy.
+        const ns = this.jquery_namespace;
         $(document).on(
-            "pat-inject-content-loaded.pat-modal-position",
+            `pat-inject-content-loaded.${ns}`,
             "#pat-modal",
-            utils.debounce(this.resize.bind(this), 400)
+            debounced_resize(400)
         );
         $(document).on(
-            "patterns-injected.pat-modal-position",
+            `patterns-injected.${ns}`,
             "#pat-modal,div.pat-modal",
-            utils.debounce(this.resize.bind(this), 400)
+            debounced_resize(400)
         );
         $(document).on(
-            "pat-update.pat-modal-position",
+            `pat-update.${ns}`,
             "#pat-modal,div.pat-modal",
-            utils.debounce(this.resize.bind(this), 50)
+            debounced_resize(50)
         );
-    },
+    }
 
     _onPossibleOutsideClick(ev) {
-        if (this.$el.has(ev.target)) {
-            this.destroy();
+        // Close the modal when clicking outside of it.
+        // Use the event path, as the click target might have been removed
+        // from the modal in the meantime, e.g. by an injection.
+        if (!ev.composedPath().includes(this.el)) {
+            this.close();
         }
-    },
+    }
 
     _onKeyUp(ev) {
-        if (ev.which === 27) {
-            this.destroy();
+        if (ev.key === "Escape" || ev.which === 27) {
+            this.close();
         }
-    },
+    }
 
     getTallestChild() {
         let $tallest_child;
@@ -166,11 +204,11 @@ export default Base.extend({
             }
         }
         return $tallest_child;
-    },
+    }
 
     setPosition() {
         this.$el.css("top", ($(window).innerHeight() - this.$el.height()) / 2);
-    },
+    }
 
     resize() {
         // reset the height before setting a new one
@@ -184,13 +222,38 @@ export default Base.extend({
             this.$el.addClass("max-height").css({ height: modal_height + "px" });
             this.setPosition();
         }
-    },
+    }
 
-    async destroy() {
+    async close() {
+        // Close the modal: remove it from the page.
+        if (this.is_closing || this.destroyed) {
+            return;
+        }
+        this.is_closing = true;
         await utils.timeout(1); // wait a tick for event handlers (e.g. form submit) have a chance to kick in first.
-        $(document).off(".pat-modal");
         this.$el.remove();
-        $("body").removeClass("modal-active");
-        $("body").removeClass("modal-panel");
-    },
-});
+        // The pattern is destroyed automatically when removed from the
+        // document. Destroy it explicitly for the case it wasn't tracked.
+        this.destroy();
+    }
+
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        $(document).off(`.${this.jquery_namespace}`);
+        this.$el?.off(`.${this.jquery_namespace}`);
+        if (this.is_open) {
+            // The modal is closed - either via ``close()`` or because it was
+            // removed from the document, e.g. by an injection.
+            this.is_open = false;
+            $("body").removeClass("modal-active");
+            $("body").removeClass("modal-panel");
+        }
+        super.destroy();
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
