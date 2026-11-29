@@ -2515,4 +2515,218 @@ describe("pat-validation", function () {
             expect(instance.siblings(input)).toEqual([input]);
         });
     });
+
+    describe("13 - same-named inputs keep their own errors", function () {
+        const date_time_form = (extra = "") => `
+          <form class="pat-validation" ${extra}>
+            <input id="s" type="date" name="start" value="2014-12-25"
+                   data-pat-validation="not-after: #e; message-date: start after end" />
+            <input id="st" type="time" name="start" value="10:00" />
+            <input id="e" type="date" name="end" value="2010-12-22"
+                   data-pat-validation="not-before: #s; message-date: end before start" />
+            <input id="et" type="time" name="end" value="11:00" />
+            <button>submit</button>
+          </form>`;
+
+        it("13.1 - keeps not-after/not-before errors of date inputs next to same-named time inputs", async function () {
+            document.body.innerHTML = date_time_form();
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            const submit_event = events.submit_event();
+            form.dispatchEvent(submit_event);
+            await utils.timeout(1); // wait a tick for async to settle.
+
+            expect(submit_event.defaultPrevented).toBe(true);
+            expect(form.querySelector("#s").validity.valid).toBe(false);
+            expect(form.querySelector("#e").validity.valid).toBe(false);
+            expect(form.querySelector("#st").validity.valid).toBe(true);
+            expect(form.querySelector("#et").validity.valid).toBe(true);
+            const warnings = form.querySelectorAll("em.warning");
+            expect(warnings.length).toBe(2);
+            expect(warnings[0].textContent).toBe("start after end");
+            expect(warnings[0].previousElementSibling.id).toBe("s");
+            expect(warnings[1].textContent).toBe("end before start");
+            expect(warnings[1].previousElementSibling.id).toBe("e");
+            expect(form.querySelector("button").disabled).toBe(true);
+        });
+
+        it("13.2 - a live event on the time input does not clear the error of the date input", async function () {
+            document.body.innerHTML = date_time_form();
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            const inp_s = form.querySelector("#s");
+            inp_s.dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            expect(inp_s.validity.valid).toBe(false);
+            expect(form.querySelectorAll("em.warning").length).toBe(2);
+
+            const inp_st = form.querySelector("#st");
+            inp_st.dispatchEvent(events.focusout_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            inp_st.dispatchEvent(events.input_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+
+            expect(inp_s.validity.valid).toBe(false);
+            expect(form.querySelectorAll("em.warning").length).toBe(2);
+            expect(form.querySelector("button").disabled).toBe(true);
+        });
+
+        it("13.3 - keeps the date errors when the inputs also have min-values", async function () {
+            document.body.innerHTML = date_time_form(
+                `data-pat-validation="min-values: 1"`,
+            );
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            await instance.validate_all();
+            await utils.timeout(1); // wait a tick for async to settle.
+
+            expect(form.querySelector("#s").validity.valid).toBe(false);
+            expect(form.querySelector("#e").validity.valid).toBe(false);
+            expect(form.querySelectorAll("em.warning").length).toBe(2);
+
+            // The group error appears once the own errors are gone.
+            form.querySelector("#s").value = "";
+            form.querySelector("#st").value = "";
+            form.querySelector("#st").dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            form.querySelector("#s").dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+
+            const warnings = form.querySelectorAll("em.warning");
+            expect(warnings.length).toBe(1);
+            expect(warnings[0].textContent).toBe(
+                "You need to select at least 1 item(s).",
+            );
+            expect(warnings[0].previousElementSibling.id).toBe("st");
+            expect(form.querySelector("#e").validity.valid).toBe(true);
+        });
+
+        it("13.4 - keeps the required error of one of two same-named text inputs", async function () {
+            document.body.innerHTML = `
+              <form class="pat-validation">
+                <input id="a1" name="a" required>
+                <input id="a2" name="a" value="filled">
+                <button>submit</button>
+              </form>`;
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            await instance.validate_all();
+            await utils.timeout(1); // wait a tick for async to settle.
+
+            expect(form.querySelector("#a1").validity.valid).toBe(false);
+            expect(form.querySelector("#a2").validity.valid).toBe(true);
+            const warnings = form.querySelectorAll("em.warning");
+            expect(warnings.length).toBe(1);
+            expect(warnings[0].previousElementSibling.id).toBe("a1");
+
+            // Checking the other input keeps the error.
+            form.querySelector("#a2").dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            expect(form.querySelector("#a1").validity.valid).toBe(false);
+            expect(form.querySelectorAll("em.warning").length).toBe(1);
+        });
+
+        it("13.5 - keeps the group error when min-values is set on only one input", async function () {
+            document.body.innerHTML = `
+              <form class="pat-validation">
+                <input id="t1" name="t" data-pat-validation="min-values: 2">
+                <input id="t2" name="t">
+                <input id="t3" name="t">
+                <button>submit</button>
+              </form>`;
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            const t1 = form.querySelector("#t1");
+            const t3 = form.querySelector("#t3");
+            t1.value = "one";
+            t1.dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            expect(form.querySelectorAll("em.warning").length).toBe(1);
+
+            t3.dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            for (const inp of form.querySelectorAll("[name=t]")) {
+                expect(inp.validity.valid).toBe(false);
+            }
+            const warnings = form.querySelectorAll("em.warning");
+            expect(warnings.length).toBe(1);
+            expect(warnings[0].previousElementSibling.id).toBe("t3");
+
+            t3.value = "two";
+            t3.dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            for (const inp of form.querySelectorAll("[name=t]")) {
+                expect(inp.validity.valid).toBe(true);
+            }
+            expect(form.querySelectorAll("em.warning").length).toBe(0);
+        });
+
+        it("13.6 - keeps the own error of a checkbox in a min-values group", async function () {
+            document.body.innerHTML = `
+              <form class="pat-validation">
+                <input name="pw" value="secret">
+                <fieldset data-pat-validation="min-values: 2">
+                  <input id="c1" type="checkbox" name="c" value="other" checked
+                         data-pat-validation="equality: pw">
+                  <input id="c2" type="checkbox" name="c" value="2">
+                </fieldset>
+                <button>submit</button>
+              </form>`;
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            const c1 = form.querySelector("#c1");
+            const c2 = form.querySelector("#c2");
+            c1.dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            expect(c1.validity.valid).toBe(false);
+
+            // Fulfill min-values. The equality error of c1 must stay.
+            c2.checked = true;
+            c2.dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+
+            expect(c1.validity.valid).toBe(false);
+            expect(c2.validity.valid).toBe(true);
+            const warnings = form.querySelectorAll("em.warning");
+            expect(warnings.length).toBe(1);
+            expect(warnings[0].previousElementSibling.id).toBe("c1");
+        });
+
+        it("13.7 - shows one message for a required radio group, also when checked via another member", async function () {
+            document.body.innerHTML = `
+              <form class="pat-validation">
+                <input id="r1" type="radio" name="r" value="1" required>
+                <input id="r2" type="radio" name="r" value="2" required>
+                <input id="r3" type="radio" name="r" value="3" required>
+                <button>submit</button>
+              </form>`;
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            await instance.validate_all();
+            await utils.timeout(1); // wait a tick for async to settle.
+            const warnings = form.querySelectorAll("em.warning");
+            expect(warnings.length).toBe(1);
+            expect(warnings[0].previousElementSibling.id).toBe("r3");
+
+            form.querySelector("#r2").checked = true;
+            form.querySelector("#r2").dispatchEvent(events.change_event());
+            await utils.timeout(1); // wait a tick for async to settle.
+            expect(form.querySelectorAll("em.warning").length).toBe(0);
+            expect(form.querySelector("button").disabled).toBe(false);
+        });
+    });
 });
