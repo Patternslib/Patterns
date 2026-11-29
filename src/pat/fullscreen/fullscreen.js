@@ -1,6 +1,7 @@
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
 import logging from "../../core/logging";
+import registry from "../../core/registry";
 
 // Lazy loading modules.
 let Screenfull;
@@ -11,34 +12,40 @@ export const parser = new Parser("fullscreen");
 parser.addArgument("selector", null); // Selector for the fullscreen element.
 parser.addArgument("close-button", "none", ["none", "show"]); // Inject a fullscreen button.
 
-/*
-class Fullscreen extends Base {
-    __constructor__()
-}
-*/
+class Pattern extends BasePattern {
+    static name = "fullscreen";
+    static trigger = ".pat-fullscreen";
+    static parser = parser;
 
-export default Base.extend({
-    name: "fullscreen",
-    trigger: ".pat-fullscreen",
+    // Screenfull change handler which removes the exit button.
+    exit_button_change_handler = null;
 
-    async init($el, opts) {
+    async init() {
         Screenfull = (await import("screenfull")).default;
+        this.add_event_listener(this.el, "click", "fullscreen", (event) =>
+            this.fullscreen_handler(event),
+        );
+    }
 
-        this.options = parser.parse(this.$el, opts);
-        //const el = this.$el[0];
-        //el.addEventListener('click', function (e) {  // TODO: doesn't work in karma for href links
-        this.$el.on("click", this.fullscreen_handler.bind(this));
-    },
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        if (this.exit_button_change_handler) {
+            Screenfull.off("change", this.exit_button_change_handler);
+            this.exit_button_change_handler = null;
+        }
+        super.destroy();
+    }
 
     fullscreen_handler(event) {
         event.preventDefault();
-        const el = this.$el[0];
         // querying the fullscreen element fs_el and inside the event
         // handler instead of outside allows for dynamic injecting
         // fullscreen elements even after pattern initialization.
         let fs_el_sel = this.options.selector
             ? this.options.selector
-            : el.getAttribute("href");
+            : this.el.getAttribute("href");
         fs_el_sel = fs_el_sel ? fs_el_sel : "body";
         const fs_el = document.querySelector(fs_el_sel);
         if (fs_el) {
@@ -50,28 +57,44 @@ export default Base.extend({
         } else {
             log.error("No fullscreen element found.");
         }
-    },
+    }
 
     setup_exit_button(fs_el) {
+        // Remove a previous exit button and its change handler.
+        this.remove_exit_button();
+
         // setting up the exit button
-        let exit_el = null;
-        if (this.options.closeButton === "show") {
-            exit_el = document.createElement("button");
-            exit_el.className = "pat-fullscreen-close-fullscreen";
-            exit_el.title = "Exit fullscreen";
-            exit_el.appendChild(document.createTextNode("Exit fullscreen"));
-            exit_el.addEventListener("click", (e) => {
-                e.preventDefault();
-                Screenfull.exit();
-            });
-        }
+        const exit_el = document.createElement("button");
+        exit_el.className = "pat-fullscreen-close-fullscreen";
+        exit_el.title = "Exit fullscreen";
+        exit_el.appendChild(document.createTextNode("Exit fullscreen"));
+        exit_el.addEventListener("click", (e) => {
+            e.preventDefault();
+            Screenfull.exit();
+        });
         fs_el.appendChild(exit_el);
-        Screenfull.on("change", () => {
+        this.exit_el = exit_el;
+
+        this.exit_button_change_handler = () => {
             // Removing exit button.
             // The button is also removed when pressing the <ESC> button.
             if (!Screenfull.isFullscreen) {
-                fs_el.removeChild(exit_el);
+                this.remove_exit_button();
             }
-        });
-    },
-});
+        };
+        Screenfull.on("change", this.exit_button_change_handler);
+    }
+
+    remove_exit_button() {
+        if (this.exit_button_change_handler) {
+            Screenfull.off("change", this.exit_button_change_handler);
+            this.exit_button_change_handler = null;
+        }
+        this.exit_el?.remove();
+        this.exit_el = null;
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
