@@ -1,7 +1,7 @@
 import $ from "jquery";
 import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
-import ScrollMarker from "../scroll-marker/scroll-marker";
+import ScrollMarker from "../scroll-marker/scroll-marker--implementation";
 import dom from "../../core/dom";
 import logging from "../../core/logging";
 import registry from "../../core/registry";
