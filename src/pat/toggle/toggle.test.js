@@ -1,5 +1,6 @@
 import $ from "jquery";
 import Pattern, { ClassToggler, AttributeToggler } from "./toggle";
+import events from "../../core/events";
 import utils from "../../core/utils";
 
 describe("pat-toggle", function () {
@@ -206,7 +207,7 @@ describe("Pattern implementation", function () {
     });
 
     describe("2 - When clicking on a toggle", function () {
-        var lab, trigger, victims;
+        let lab, trigger, victims;
 
         beforeEach(function () {
             lab = document.createElement("div");
@@ -216,8 +217,8 @@ describe("Pattern implementation", function () {
             trigger.className = "pat-toggle";
             lab.appendChild(trigger);
             victims = [];
-            for (var i = 1; i < 3; i++) {
-                var v = document.createElement("input");
+            for (let i = 1; i < 3; i++) {
+                const v = document.createElement("input");
                 v.id = "victim" + i;
                 v.className = "victim";
                 lab.appendChild(v);
@@ -227,14 +228,15 @@ describe("Pattern implementation", function () {
         });
 
         afterEach(function () {
-            document.body.removeChild(lab);
+            document.body.innerHTML = "";
         });
 
         it("2.1 - the class is toggled", async function () {
-            var $trigger = $(trigger);
+            const $trigger = $(trigger);
             $(victims).addClass("foo");
             trigger.dataset.patToggle = ".victim; value: foo bar";
-            new Pattern($trigger);
+            const instance = new Pattern(trigger);
+            await events.await_pattern_init(instance);
             $trigger.click();
             await utils.timeout(1);
             expect(victims[0].className).toBe("victim bar");
@@ -244,9 +246,10 @@ describe("Pattern implementation", function () {
         });
 
         it("2.2 - attributes are updated", async function () {
-            var $trigger = $(trigger);
+            const $trigger = $(trigger);
             trigger.dataset.patToggle = ".victim; attr: disabled";
-            new Pattern($trigger);
+            const instance = new Pattern(trigger);
+            await events.await_pattern_init(instance);
             $trigger.click();
             await utils.timeout(1);
             expect(victims[0].disabled).toBe(true);
@@ -256,9 +259,10 @@ describe("Pattern implementation", function () {
         });
 
         it("2.3 - attributes are updated - use the alias", async function () {
-            var $trigger = $(trigger);
+            const $trigger = $(trigger);
             trigger.dataset.patToggle = ".victim; attribute: disabled";
-            new Pattern($trigger);
+            const instance = new Pattern(trigger);
+            await events.await_pattern_init(instance);
             $trigger.click();
             await utils.timeout(1);
             expect(victims[0].disabled).toBe(true);
@@ -266,24 +270,41 @@ describe("Pattern implementation", function () {
             await utils.timeout(1);
             expect(victims[0].disabled).toBe(false);
         });
+
+        it("2.4 - multiple toggles can be defined", async function () {
+            trigger.dataset.patToggle =
+                ".victim; value: foo && #victim1; attr: disabled";
+            const instance = new Pattern(trigger);
+            await events.await_pattern_init(instance);
+            expect(instance.options.length).toBe(2);
+            trigger.click();
+            await utils.timeout(1);
+            expect(victims[0].classList.contains("foo")).toBe(true);
+            expect(victims[1].classList.contains("foo")).toBe(true);
+            expect(victims[0].disabled).toBe(true);
+            expect(victims[1].disabled).toBe(false);
+        });
     });
 
     describe("3 - Toggle event triggers", function () {
+        afterEach(function () {
+            document.body.innerHTML = "";
+        });
+
         it("3.1 - by default on click event", async function () {
-            $(
-                "" +
-                    '<div id="lab">' +
-                    ' <a class="pat-toggle"' +
-                    '    data-pat-toggle="selector: #target;' +
-                    '                     value: toggled">Button</a>' +
-                    ' <div id="target">' +
-                    '   <a href="patterns.html">Click here to go somewhere else</a>' +
-                    " </div>" +
-                    "</div>"
-            ).appendTo(document.body);
+            document.body.innerHTML = `
+                <div id="lab">
+                    <a class="pat-toggle"
+                       data-pat-toggle="selector: #target; value: toggled">Button</a>
+                    <div id="target">
+                        <a href="patterns.html">Click here to go somewhere else</a>
+                    </div>
+                </div>
+            `;
 
             expect($(".toggled").length).toEqual(0);
-            new Pattern($(".pat-toggle"));
+            const instance = new Pattern(document.querySelector(".pat-toggle"));
+            await events.await_pattern_init(instance);
 
             expect($(".toggled").length).toEqual(0);
             $(".pat-toggle").click();
@@ -295,21 +316,19 @@ describe("Pattern implementation", function () {
         });
 
         it("3.2 - can also listen to custom event", async function () {
-            $(
-                "" +
-                    '<div id="lab">' +
-                    ' <a class="pat-toggle"' +
-                    '    data-pat-toggle="selector: #target;' +
-                    '                     value: toggled; event: onmouseenter">Button</a>' +
-                    ' <div id="target">' +
-                    '   <a href="patterns.html">Click here to go somewhere else</a>' +
-                    " </div>" +
-                    "</div>"
-            ).appendTo(document.body);
+            document.body.innerHTML = `
+                <div id="lab">
+                    <a class="pat-toggle"
+                       data-pat-toggle="selector: #target; value: toggled; event: onmouseenter">Button</a>
+                    <div id="target">
+                        <a href="patterns.html">Click here to go somewhere else</a>
+                    </div>
+                </div>
+            `;
 
             expect($(".toggled").length).toEqual(0);
-            new Pattern($(".pat-toggle"));
-            await utils.timeout(1);
+            const instance = new Pattern(document.querySelector(".pat-toggle"));
+            await events.await_pattern_init(instance);
 
             expect($(".toggled").length).toEqual(0);
             $(".pat-toggle").trigger("onmouseenter");
@@ -331,8 +350,8 @@ describe("Pattern implementation", function () {
               <label
                   class="pat-checklist pat-toggle"
                   data-pat-toggle="selector: #target; value: red green">
-				<input type="checkbox" name="toggler">
-			  </label>
+                <input type="checkbox" name="toggler">
+              </label>
             `;
 
             const pattern_checklist = (await import("../checklist/checklist")).default;
@@ -341,9 +360,10 @@ describe("Pattern implementation", function () {
             const el_target = document.querySelector("#target");
             const el_checkbox = document.querySelector("input");
 
-            new Pattern(el_label);
-            new pattern_checklist(el_label);
-            await utils.timeout(1);
+            const instance_toggle = new Pattern(el_label);
+            const instance_checklist = new pattern_checklist(el_label);
+            await events.await_pattern_init(instance_toggle);
+            await events.await_pattern_init(instance_checklist);
 
             $(el_label).click();
             await utils.timeout(1);
@@ -358,6 +378,90 @@ describe("Pattern implementation", function () {
             expect(el_target.classList.length).toBe(1);
             expect(el_target.classList[0]).toBe("red");
             expect(el_checkbox.checked).toBe(false);
+        });
+    });
+
+    describe("5 - State storage", function () {
+        afterEach(function () {
+            document.body.innerHTML = "";
+            window.localStorage.clear();
+        });
+
+        it("5.1 - stores the state and restores it on initialization.", async function () {
+            const markup = `
+                <button
+                    id="toggler"
+                    class="pat-toggle"
+                    data-pat-toggle="selector: #target; value: open; store: local"
+                >toggle</button>
+                <div id="target"></div>
+            `;
+            document.body.innerHTML = markup;
+
+            let instance = new Pattern(document.querySelector(".pat-toggle"));
+            await events.await_pattern_init(instance);
+            document.querySelector(".pat-toggle").click();
+            await utils.timeout(1);
+            expect(document.querySelector("#target").classList.contains("open")).toBe(
+                true
+            );
+
+            // Simulate a page reload.
+            document.body.innerHTML = markup;
+            expect(document.querySelector("#target").classList.contains("open")).toBe(
+                false
+            );
+            instance = new Pattern(document.querySelector(".pat-toggle"));
+            await events.await_pattern_init(instance);
+            expect(document.querySelector("#target").classList.contains("open")).toBe(
+                true
+            );
+        });
+    });
+
+    describe("6 - Destroy", function () {
+        afterEach(function () {
+            document.body.innerHTML = "";
+        });
+
+        it("6.1 - does not toggle anymore after being destroyed.", async function () {
+            document.body.innerHTML = `
+                <button
+                    class="pat-toggle"
+                    data-pat-toggle="selector: #target; value: open"
+                >toggle</button>
+                <div id="target"></div>
+            `;
+            const el = document.querySelector(".pat-toggle");
+            const target = document.querySelector("#target");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+            expect(el["pattern-toggle"]).toBe(instance);
+
+            instance.destroy();
+            expect(el["pattern-toggle"]).toBeUndefined();
+            el.click();
+            await utils.timeout(1);
+            expect(target.classList.contains("open")).toBe(false);
+        });
+
+        it("6.2 - does not run a pending toggle after being destroyed.", async function () {
+            document.body.innerHTML = `
+                <button
+                    class="pat-toggle"
+                    data-pat-toggle="selector: #target; value: open"
+                >toggle</button>
+                <div id="target"></div>
+            `;
+            const el = document.querySelector(".pat-toggle");
+            const target = document.querySelector("#target");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            el.click();
+            instance.destroy();
+            await utils.timeout(1);
+            expect(target.classList.contains("open")).toBe(false);
         });
     });
 });

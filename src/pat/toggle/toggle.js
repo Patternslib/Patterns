@@ -4,9 +4,10 @@
  * Copyright 2012-2014 Simplon B.V. - Wichert Akkerman
  */
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import logging from "../../core/logging";
 import Parser from "../../core/parser";
+import registry from "../../core/registry";
 import store from "../../core/store";
 import utils from "../../core/utils";
 
@@ -90,12 +91,16 @@ AttributeToggler.prototype.next = function (value) {
     return !value;
 };
 
-export default Base.extend({
-    name: "toggle",
-    trigger: ".pat-toggle",
+class Pattern extends BasePattern {
+    static name = "toggle";
+    static trigger = ".pat-toggle";
+    static parser = parser;
+
+    parser_multiple = true;
 
     init() {
-        const options = this._validateOptions(parser.parse(this.$el, true));
+        this.$el = $(this.el);
+        const options = this._validateOptions(this.options);
         this.options = options;
 
         if (!options.length) {
@@ -129,14 +134,24 @@ export default Base.extend({
         // Using debounce, we prevent double-toggle which would result in
         // toggling having no effect.
         this.click_debouncer = utils.debounce(() => {
+            if (this.destroyed) {
+                return;
+            }
             this._onClick();
         }, 1);
 
+        // Keep jQuery event handling, so that events triggered via jQuery
+        // (e.g. custom events) are still handled.
         this.$el
             .off(".toggle")
             .on(`${event_name || "click"}.toggle`, () => this.click_debouncer())
             .on("keypress.toggle", this._onKeyPress.bind(this));
-    },
+    }
+
+    destroy() {
+        this.$el?.off(".toggle");
+        super.destroy();
+    }
 
     _makeToggler(option) {
         if (option.attr === "class") {
@@ -146,7 +161,7 @@ export default Base.extend({
         } else {
             return new AttributeToggler(option.attr);
         }
-    },
+    }
 
     _validateOptions(options) {
         const correct = [];
@@ -195,7 +210,7 @@ export default Base.extend({
             correct.push(option);
         }
         return correct;
-    },
+    }
 
     _onClick() {
         for (const option of this.options) {
@@ -212,12 +227,16 @@ export default Base.extend({
                 option.value_storage.set(next_state);
             }
         }
-    },
+    }
 
     _onKeyPress(event) {
         const keycode = event.keyCode ? event.keyCode : event.which;
         if (keycode === "13") {
             this.$el.trigger("click");
         }
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
