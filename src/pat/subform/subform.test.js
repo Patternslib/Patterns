@@ -133,6 +133,33 @@ describe("pat-subform", function () {
 
             expect(spy_submit).toHaveBeenCalledTimes(1);
         });
+
+        it("2.5 - prevents the implicit submission of the surrounding form", async function () {
+            document.body.innerHTML = `
+                <form onsubmit="return false;">
+                  <fieldset class="pat-subform pat-autosubmit">
+                    <input type="text" name="q"/>
+                  </fieldset>
+                  <fieldset class="pat-subform">
+                    <input type="text" name="r"/>
+                  </fieldset>
+                </form>
+            `;
+            jest.spyOn(Pattern.prototype, "scopedSubmit").mockImplementation(() => {});
+
+            for (const el of document.querySelectorAll(".pat-subform")) {
+                await events.await_pattern_init(new Pattern(el));
+            }
+
+            const autosubmit_event = enter_event();
+            document.querySelector("[name=q]").dispatchEvent(autosubmit_event);
+            expect(autosubmit_event.defaultPrevented).toBe(true);
+
+            // Subforms without pat-autosubmit keep the browser's behavior.
+            const plain_event = enter_event();
+            document.querySelector("[name=r]").dispatchEvent(plain_event);
+            expect(plain_event.defaultPrevented).toBe(false);
+        });
     });
 
     describe("3 - Submitting", function () {

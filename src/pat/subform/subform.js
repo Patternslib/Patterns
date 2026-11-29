@@ -82,6 +82,9 @@ class Pattern extends BasePattern {
         if (!$subform.is(".pat-autosubmit")) {
             return;
         }
+        // Prevent the implicit submission of the surrounding form by the
+        // browser. Only the subform is submitted.
+        ev.preventDefault();
         $subform[0].dispatchEvent(events.submit_event());
     }
 
