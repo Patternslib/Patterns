@@ -6,33 +6,33 @@
  */
 
 import $ from "jquery";
+import { BasePattern } from "../../core/basepattern";
 import registry from "../../core/registry";
 
-var _ = {
-    name: "breadcrumbs",
-    trigger: "nav.pat-breadcrumbs",
-    init: function ($el, opts) {
-        if ($el.length > 1) {
-            return $el.map(function () {
-                return _.init($(this), opts);
-            });
-        }
+class Pattern extends BasePattern {
+    static name = "breadcrumbs";
+    static trigger = "nav.pat-breadcrumbs";
+
+    init() {
+        const $el = (this.$el = $(this.el));
 
         // wrap elements in a DIV that will be shifted around
-        var $content = $el
+        const $content = (this.$content = $el
             .children()
             .wrapAll("<div class='pat-breadcrumbs-content'></div>")
-            .parent();
+            .parent());
 
         // shift ctrl
-        var $ctrl = $("<span class='button shift'>shift</span>").prependTo($el);
+        const $ctrl = (this.$ctrl = $("<span class='button shift'>shift</span>").prependTo(
+            $el
+        ));
 
-        var shifted = false,
-            shifting = false,
-            difference = 0;
-        var shifter = function (toggle) {
+        let shifted = false;
+        let shifting = false;
+        let difference = 0;
+        const shifter = function (toggle) {
             return function () {
-                var margin;
+                let margin;
                 if (toggle) {
                     margin = shifted ? 0 : difference;
                     $content.animate({ "margin-left": margin }, function () {
@@ -46,7 +46,7 @@ var _ = {
             };
         };
 
-        var maybeshift = function () {
+        const maybeshift = function () {
             // account for other stuff on the same line (100px)
             difference = $el.innerWidth() - $content.width() - 100;
 
@@ -76,11 +76,11 @@ var _ = {
                 }
             }
         };
-        $(window).on("resize.pat-breadcrumbs", maybeshift);
+        this.add_event_listener(window, "resize", "maybeshift", maybeshift);
 
-        var recalculate = function () {
+        const recalculate = function () {
             // set fixed width on content
-            var width = $content
+            const width = $content
                 .children()
                 .toArray()
                 .reduce(function (acc, el) {
@@ -94,13 +94,20 @@ var _ = {
         };
         $el.on("pat-breadcrumbs-changed.pat-breadcrumbs", recalculate);
         recalculate();
+    }
 
-        return $el;
-    },
-    destroy: function ($el) {
-        $el.off(".pat-breadcrumbs");
-    },
-};
-registry.register(_);
+    destroy() {
+        if (this.$el) {
+            // Only clean up, if the pattern was initialized.
+            this.$el.off(".pat-breadcrumbs");
+            this.$ctrl.off(".pat-breadcrumbs");
+            // Stop running animations, so that their callbacks are not run.
+            this.$content.stop(true);
+        }
+        super.destroy();
+    }
+}
 
-export default _;
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
