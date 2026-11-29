@@ -170,7 +170,7 @@ describe("pat-markdown", function () {
 
     describe("Code blocks", function () {
         it("It correctly renders code blocks", async function () {
-            await import("../syntax-highlight/syntax-highlight");
+            await import("../syntax-highlight/syntax-highlight--implementation");
 
             document.body.innerHTML = `
                 <main>
