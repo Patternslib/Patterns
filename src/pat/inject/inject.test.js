@@ -414,7 +414,7 @@ describe("pat-inject", function () {
         });
 
         it("5.9 - rebase pattern configuration", async () => {
-            await import("../calendar/calendar");
+            await import("../calendar/calendar--implementation");
             await import("../collapsible/collapsible");
             await import("../date-picker/date-picker--implementation");
             await import("../datetime-picker/datetime-picker--implementation");
@@ -496,7 +496,7 @@ describe("pat-inject", function () {
         });
 
         it("5.11 - doesn't rebase invalid pattern configuration options", async () => {
-            await import("../calendar/calendar");
+            await import("../calendar/calendar--implementation");
 
             const res = rebaseHTML(
                 "https://example.com/test/",
