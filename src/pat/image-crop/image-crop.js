@@ -1,4 +1,5 @@
 import $ from "jquery";
+import { BasePattern } from "../../core/basepattern";
 import logging from "../../core/logging";
 import Parser from "../../core/parser";
 import registry from "../../core/registry";
@@ -16,147 +17,171 @@ parser.addArgument("min-size", "0 0");
 parser.addArgument("max-size", "0 0");
 parser.addArgument("input-prefix", "");
 
-var _ = {
-    name: "image-crop",
-    trigger: "img.pat-image-crop",
-    bounds: [0, 0],
-    inputNames: ["x1", "y1", "x2", "y2", "w", "h"],
+class Pattern extends BasePattern {
+    static name = "image-crop";
+    static trigger = "img.pat-image-crop";
+    static parser = parser;
 
-    async init($el, options) {
+    inputNames = ["x1", "y1", "x2", "y2", "w", "h"];
+
+    // The Jcrop API, available after the image has been loaded.
+    api = null;
+
+    async init() {
         await import("jquery-jcrop");
+        if (this.destroyed) {
+            return;
+        }
 
-        // initialize the elements
-        return $el.each(function () {
-            var $this = $(this),
-                opts = parser.parse($this, options),
-                data = {};
+        this.$el = $(this.el);
+        const options = this.options;
 
-            // Initialize the preview parameters
-            if (opts.preview.id.length === 0) data.preview = false;
-            else {
-                data.preview = {};
-                data.preview.element = $(opts.preview.id);
-                if (data.preview.element.length === 0) {
-                    log.error("Invalid preview element ID supplied: " + opts.preview.id);
-                    return;
-                }
-                if (opts.previewWidth > 0 && opts.preview.height > 0) {
-                    data.preview.width = opts.preview.width;
-                    data.preview.height = opts.preview.height;
-                } else {
-                    data.preview.width = data.preview.element.parent().width();
-                    data.preview.height = data.preview.element.parent().height();
-                }
+        // Initialize the preview parameters
+        if (options.preview.id.length === 0) {
+            this.preview = false;
+        } else {
+            this.preview = {};
+            this.preview.element = $(options.preview.id);
+            if (this.preview.element.length === 0) {
+                log.error("Invalid preview element ID supplied: " + options.preview.id);
+                return;
             }
-
-            // Set the form ID
-            if (opts.formId.length === 0) {
-                // no form ID supplied. Look for the closest parent form element
-                data.form = $this.closest("form");
-                if (data.form.length === 0) {
-                    log.error("No form specified or found");
-                    return;
-                }
+            if (options.preview.width > 0 && options.preview.height > 0) {
+                this.preview.width = options.preview.width;
+                this.preview.height = options.preview.height;
             } else {
-                data.form = $(opts.formId);
-                if (data.form.length === 0) {
-                    log.error("Invalid form ID supplied: " + opts.formId);
-                }
+                this.preview.width = this.preview.element.parent().width();
+                this.preview.height = this.preview.element.parent().height();
             }
+        }
 
-            // Setup form inputs
-            data.prefix = opts.inputPrefix;
-            data.inputs = {};
-            for (var i = 0; i < _.inputNames.length; i++)
-                data.inputs[_.inputNames[i]] = _._setupInput(
-                    data.form,
-                    data.prefix,
-                    _.inputNames[i]
-                );
+        // Set the form ID
+        if (options.formId.length === 0) {
+            // no form ID supplied. Look for the closest parent form element
+            this.form = this.$el.closest("form");
+            if (this.form.length === 0) {
+                log.error("No form specified or found");
+                return;
+            }
+        } else {
+            this.form = $(options.formId);
+            if (this.form.length === 0) {
+                log.error("Invalid form ID supplied: " + options.formId);
+            }
+        }
 
-            //
-            // Initial coordinates
-            //
-            var ic = _._parseOpt(opts.initialSel);
-            if (ic.length !== 4) log.warn("Invalid coordinates for initial selection");
-            else if (ic[2] - ic[0] > 0 && ic[3] - ic[1] > 0) data.initialCoords = ic;
+        // Setup form inputs
+        this.prefix = options.inputPrefix;
+        this.inputs = {};
+        for (const name of this.inputNames) {
+            this.inputs[name] = this._setupInput(this.form, this.prefix, name);
+        }
 
-            data.aspectRatio = opts.aspectRatio;
-            data.minSize = _._parseOpt(opts.minSize);
-            data.maxSize = _._parseOpt(opts.maxSize);
+        //
+        // Initial coordinates
+        //
+        let initial_coords;
+        const ic = this._parseOpt(options.initialSel);
+        if (ic.length !== 4) {
+            log.warn("Invalid coordinates for initial selection");
+        } else if (ic[2] - ic[0] > 0 && ic[3] - ic[1] > 0) {
+            initial_coords = ic;
+        }
 
-            var handler = function (c) {
-                _.onSelect(c, data);
-            };
+        const handler = (c) => {
+            this.onSelect(c);
+        };
 
-            $this.Jcrop(
-                {
-                    onChange: handler,
-                    onSelect: handler,
-                    onRelease: handler,
-                    aspectRatio: data.aspectRatio,
-                    setSelect: data.initialCoords,
-                    minSize: data.minSize,
-                    maxSize: data.maxSize,
-                },
-                function () {
-                    data.api = this;
-                    _.onSelect(this.tellSelect(), data);
+        const pattern = this;
+        this.$el.Jcrop(
+            {
+                onChange: handler,
+                onSelect: handler,
+                onRelease: handler,
+                aspectRatio: options.aspectRatio,
+                setSelect: initial_coords,
+                minSize: this._parseOpt(options.minSize),
+                maxSize: this._parseOpt(options.maxSize),
+            },
+            function () {
+                // Called when the image is loaded and Jcrop is set up.
+                // ``this`` is the Jcrop API.
+                pattern.api = this;
+                if (pattern.destroyed) {
+                    // Destroyed while waiting for the image to be loaded.
+                    pattern.api.destroy();
+                    pattern.api = null;
+                    return;
                 }
-            );
-        });
-    },
+                pattern.onSelect(this.tellSelect());
+            },
+        );
+    }
 
-    _setupInput: function ($form, prefix, name) {
-        var input = $form.find("input[name=" + prefix + name + "]");
-        if (input.length === 0)
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        this.api?.destroy();
+        this.api = null;
+        super.destroy();
+    }
+
+    _setupInput($form, prefix, name) {
+        let input = $form.find("input[name=" + prefix + name + "]");
+        if (input.length === 0) {
             input = $('<input type="hidden" name="' + prefix + name + '" />').appendTo(
-                $form
+                $form,
             );
+        }
         return input;
-    },
+    }
 
-    _parseOpt: function (val) {
-        var ret = val
+    _parseOpt(val) {
+        return val
             .replace(/\s{2,}/g, " ")
             .trim()
-            .split(" ");
-        for (var i = 0; i < ret.length; i++) ret[i] = parseInt(ret[i], 10);
-        return ret;
-    },
+            .split(" ")
+            .map((it) => parseInt(it, 10));
+    }
 
-    onSelect: function (c, data) {
-        if (data.preview) _.updatePreview(c, data);
-        _.updateInputs(c, data);
-    },
+    onSelect(c) {
+        if (this.preview) {
+            this.updatePreview(c);
+        }
+        this.updateInputs(c);
+    }
 
-    updatePreview: function (c, data) {
-        if (!data.api) return;
+    updatePreview(c) {
+        if (!this.api) {
+            return;
+        }
         if (parseInt(c.w, 10) > 0) {
-            var rx = data.preview.width / c.w,
-                ry = data.preview.height / c.h,
-                bounds = data.api.getBounds();
+            const rx = this.preview.width / c.w;
+            const ry = this.preview.height / c.h;
+            const bounds = this.api.getBounds();
 
-            data.preview.element.css({
+            this.preview.element.css({
                 width: Math.round(rx * bounds[0]) + "px",
                 height: Math.round(ry * bounds[1]) + "px",
                 marginLeft: "-" + Math.round(rx * c.x) + "px",
                 marginTop: "-" + Math.round(ry * c.y) + "px",
             });
         }
-    },
+    }
 
-    updateInputs: function (c, data) {
+    updateInputs(c) {
         if (c && c.w && parseInt(c.w, 10) > 0) {
-            data.inputs.x1.attr("value", c.x);
-            data.inputs.y1.attr("value", c.y);
-            data.inputs.x2.attr("value", c.x2);
-            data.inputs.y2.attr("value", c.y2);
-            data.inputs.w.attr("value", c.w);
-            data.inputs.h.attr("value", c.h);
+            this.inputs.x1.attr("value", c.x);
+            this.inputs.y1.attr("value", c.y);
+            this.inputs.x2.attr("value", c.x2);
+            this.inputs.y2.attr("value", c.y2);
+            this.inputs.w.attr("value", c.w);
+            this.inputs.h.attr("value", c.h);
         }
-    },
-};
+    }
+}
 
-registry.register(_);
-export default _;
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
