@@ -159,7 +159,7 @@ describe("pat-sortable", function () {
     });
 
     it("5 - Initializes sorting behavior on pat-clone'd elements.", async function () {
-        const Clone = (await import("../clone/clone")).default;
+        const Clone = (await import("../clone/clone--implementation")).default;
 
         document.body.innerHTML = `
             <ul class="pat-sortable pat-clone"

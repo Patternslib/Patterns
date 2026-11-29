@@ -97,7 +97,7 @@ describe("pat-autosubmit", function () {
         });
 
         it("2.2 - when pat-clone'd input is changed", async function () {
-            const pattern_clone = (await import("../clone/clone")).default;
+            const pattern_clone = (await import("../clone/clone--implementation")).default;
             document.body.innerHTML = `
               <form class="pat-autosubmit pat-clone"
                     data-pat-autosubmit="delay: 0"
