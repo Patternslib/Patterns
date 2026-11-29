@@ -1677,7 +1677,8 @@ this will be extracted.
             const instance = new Pattern($el);
             await events.await_pattern_init(instance);
 
-            const instance2 = new autosubmit($(form));
+            const instance2 = new autosubmit(form);
+            await events.await_pattern_init(instance2);
             const spy_handler1 = jest.spyOn(instance2, "refreshListeners");
             const spy_handler2 = jest.spyOn(instance2, "onInputChange");
 

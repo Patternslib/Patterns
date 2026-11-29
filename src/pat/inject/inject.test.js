@@ -2704,7 +2704,8 @@ describe("pat-inject", function () {
 
             pattern.init($(form));
             await utils.timeout(1);
-            new PatAutoSubmit(form);
+            const instance_autosubmit = new PatAutoSubmit(form);
+            await events.await_pattern_init(instance_autosubmit);
 
             expect(spy_trigger).not.toHaveBeenCalled();
 

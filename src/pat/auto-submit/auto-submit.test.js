@@ -11,7 +11,7 @@ describe("pat-autosubmit", function () {
     });
 
     describe("1 - Triggering of the pattern", function () {
-        it("1.1 - happens when a form has the pat-autosubmit class", function () {
+        it("1.1 - happens when a form has the pat-autosubmit class", async function () {
             document.body.innerHTML = `
               <form class="pat-autosubmit">
                 <fieldset>
@@ -20,12 +20,13 @@ describe("pat-autosubmit", function () {
                 </fieldset>
               </form>
             `;
-            var spy_init = jest.spyOn(Pattern, "init");
+            const spy_init = jest.spyOn(Pattern.prototype, "init");
             registry.scan(document.body);
+            await utils.timeout(1);
             expect(spy_init).toHaveBeenCalled();
         });
 
-        it("1.2 - when a grouping of inputs has the pat-autosubmit class", function () {
+        it("1.2 - when a grouping of inputs has the pat-autosubmit class", async function () {
             document.body.innerHTML = `
               <form>
                 <fieldset class="pat-autosubmit">
@@ -34,12 +35,13 @@ describe("pat-autosubmit", function () {
                 </fieldset>
               </form>
             `;
-            var spy_init = jest.spyOn(Pattern, "init");
+            const spy_init = jest.spyOn(Pattern.prototype, "init");
             registry.scan(document.body);
+            await utils.timeout(1);
             expect(spy_init).toHaveBeenCalled();
         });
 
-        it("1.3 - when a single input has the pat-autosubmit class", function () {
+        it("1.3 - when a single input has the pat-autosubmit class", async function () {
             document.body.innerHTML = `
               <form>
                 <input
@@ -50,18 +52,20 @@ describe("pat-autosubmit", function () {
                 />
               </form>
             `;
-            var spy_init = jest.spyOn(Pattern, "init");
+            const spy_init = jest.spyOn(Pattern.prototype, "init");
             registry.scan(document.body);
+            await utils.timeout(1);
             expect(spy_init).toHaveBeenCalled();
         });
 
-        it("1.4 - calls refreshListeners when pat-clone adds an element", function () {
+        it("1.4 - calls refreshListeners when pat-clone adds an element", async function () {
             document.body.innerHTML = `
               <form class="pat-autosubmit">
               </form>
             `;
             const el = document.querySelector(".pat-autosubmit");
             const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
             const spy = jest.spyOn(instance, "refreshListeners");
             $(el).trigger("pat-update", { pattern: "clone" });
             expect(spy).toHaveBeenCalled();
@@ -81,7 +85,8 @@ describe("pat-autosubmit", function () {
               </form>
             `;
             const input = document.querySelector(".pat-autosubmit");
-            new Pattern(input);
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
             let submit_form_dispatched = false;
             document.querySelector("form").addEventListener("submit", () => {
                 submit_form_dispatched = true;
@@ -112,8 +117,10 @@ describe("pat-autosubmit", function () {
                 submit_dispatched = true;
             });
 
-            new Pattern(el);
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
             new pattern_clone(el_clone);
+            await utils.timeout(1);
 
             button_clone.click();
 
@@ -123,7 +130,7 @@ describe("pat-autosubmit", function () {
             expect(submit_dispatched).toBe(true);
         });
 
-        it("2.3 - when pat-clone removes an element", function () {
+        it("2.3 - when pat-clone removes an element", async function () {
             document.body.innerHTML = `
               <form class="pat-autosubmit">
               </form>
@@ -135,14 +142,15 @@ describe("pat-autosubmit", function () {
                 submit_dispatched = true;
             });
 
-            new Pattern(el);
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
 
             $(el).trigger("pat-update", { pattern: "clone", action: "removed" });
 
             expect(submit_dispatched).toBe(true);
         });
 
-        it("2.4 - when pat-sortable changes the sorting", function () {
+        it("2.4 - when pat-sortable changes the sorting", async function () {
             document.body.innerHTML = `
               <form class="pat-autosubmit">
               </form>
@@ -154,7 +162,8 @@ describe("pat-autosubmit", function () {
                 submit_dispatched = true;
             });
 
-            new Pattern(el);
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
 
             $(el).trigger("pat-update", { pattern: "sortable" });
 
@@ -173,7 +182,8 @@ describe("pat-autosubmit", function () {
               </form>
             `;
             const input = document.querySelector(".pat-autosubmit");
-            new Pattern(input);
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
             let submit_form_dispatched = false;
             document.querySelector("form").addEventListener("submit", () => {
                 submit_form_dispatched = true;
@@ -200,7 +210,8 @@ describe("pat-autosubmit", function () {
             `;
             const input = document.querySelector("input");
             const autosubmit = document.querySelector(".pat-autosubmit");
-            new Pattern(autosubmit);
+            const instance = new Pattern(autosubmit);
+            await events.await_pattern_init(instance);
 
             let submit_form_dispatched = false;
             document.querySelector("form").addEventListener("submit", () => {
@@ -226,7 +237,8 @@ describe("pat-autosubmit", function () {
             const input = document.querySelector("input");
             const subform = document.querySelector(".pat-subform");
             const autosubmit = document.querySelector(".pat-autosubmit");
-            new Pattern(autosubmit);
+            const instance = new Pattern(autosubmit);
+            await events.await_pattern_init(instance);
 
             // The submit event should be invoked on the subform.
             let submit_subform_dispatched = false;
@@ -248,22 +260,157 @@ describe("pat-autosubmit", function () {
     });
 
     describe("3 - Parsing of the delay option", function () {
-        it("3.1 - can be done in shorthand notation", function () {
-            let pat = new Pattern(`<input data-pat-autosubmit="500ms"/>`);
-            expect(pat.options.delay).toBe(500);
-            pat = new Pattern(`<input data-pat-autosubmit="500"/>`);
-            expect(pat.options.delay).toBe(500);
-            pat = new Pattern(`<input data-pat-autosubmit="defocus"/>`);
-            expect(pat.options.delay).toBe("defocus");
+        const parse_delay = async (value) => {
+            const el = document.createElement("input");
+            el.setAttribute("data-pat-autosubmit", value);
+            document.body.append(el);
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+            return instance.options.delay;
+        };
+
+        it("3.1 - can be done in shorthand notation", async function () {
+            expect(await parse_delay("500ms")).toBe(500);
+            expect(await parse_delay("500")).toBe(500);
+            expect(await parse_delay("defocus")).toBe("defocus");
         });
 
-        it("3.2 - can be done in longhand notation", function () {
-            let pat = new Pattern(`<input data-pat-autosubmit="delay: 500ms"/>`);
-            expect(pat.options.delay).toBe(500);
-            pat = new Pattern(`<input data-pat-autosubmit="delay: 500"/>`);
-            expect(pat.options.delay).toBe(500);
-            pat = new Pattern(`<input data-pat-autosubmit="delay: defocus"/>`);
-            expect(pat.options.delay).toBe("defocus");
+        it("3.2 - can be done in longhand notation", async function () {
+            expect(await parse_delay("delay: 500ms")).toBe(500);
+            expect(await parse_delay("delay: 500")).toBe(500);
+            expect(await parse_delay("delay: defocus")).toBe("defocus");
+        });
+    });
+
+    describe("4 - The .pat-auto-submit trigger", function () {
+        it("4.1 - triggers a submit", async function () {
+            document.body.innerHTML = `
+              <form>
+                <div
+                    class="pat-auto-submit"
+                    data-pat-autosubmit="delay: 0"
+                >
+                    <input name="q">
+                </div>
+              </form>
+            `;
+            const input = document.querySelector("input");
+            const pattern_el = document.querySelector(".pat-auto-submit");
+            const instance = new Pattern(pattern_el);
+            await events.await_pattern_init(instance);
+
+            let submit_form_dispatched = false;
+            document.querySelector("form").addEventListener("submit", () => {
+                submit_form_dispatched = true;
+            });
+
+            input.dispatchEvent(events.input_event());
+            await utils.timeout(1);
+            expect(submit_form_dispatched).toBe(true);
+        });
+    });
+
+    describe("5 - Nesting", function () {
+        it("5.1 - submits a subform only once with nested auto-submit elements", async function () {
+            document.body.innerHTML = `
+              <form class="pat-autosubmit" data-pat-autosubmit="delay: 0">
+                <fieldset class="pat-autosubmit" data-pat-autosubmit="delay: 0">
+                  <div class="pat-subform">
+                    <input name="q">
+                  </div>
+                </fieldset>
+              </form>
+            `;
+            const form = document.querySelector("form");
+            const fieldset = document.querySelector("fieldset");
+            const subform = document.querySelector(".pat-subform");
+            const input = document.querySelector("input");
+
+            const instance_form = new Pattern(form);
+            await events.await_pattern_init(instance_form);
+            const instance_fieldset = new Pattern(fieldset);
+            await events.await_pattern_init(instance_fieldset);
+
+            let submit_count = 0;
+            subform.addEventListener("submit", () => {
+                submit_count++;
+            });
+
+            // Both auto-submit instances listen on the subform. Only one of
+            // them may submit it.
+            input.dispatchEvent(events.generic_event("input-change-delayed"));
+            expect(submit_count).toBe(1);
+        });
+    });
+
+    describe("6 - Destroy", function () {
+        it("6.1 - does not submit after being destroyed", async function () {
+            document.body.innerHTML = `
+              <form class="pat-autosubmit" data-pat-autosubmit="delay: 0">
+                <div class="pat-subform">
+                    <input name="q">
+                </div>
+                <input name="r">
+              </form>
+            `;
+            const form = document.querySelector("form");
+            const subform = document.querySelector(".pat-subform");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            let submit_dispatched = false;
+            form.addEventListener("submit", () => {
+                submit_dispatched = true;
+            });
+
+            instance.destroy();
+            expect(form["pattern-autosubmit"]).toBeUndefined();
+
+            form.querySelector("[name=q]").dispatchEvent(events.input_event());
+            form.querySelector("[name=r]").dispatchEvent(events.input_event());
+            $(form).trigger("pat-update", { pattern: "sortable" });
+            await utils.timeout(1);
+            expect(submit_dispatched).toBe(false);
+
+            // Also the listeners on the subform are removed.
+            subform.dispatchEvent(events.generic_event("input-change-delayed"));
+            expect(submit_dispatched).toBe(false);
+        });
+
+        it("6.2 - cancels a pending delayed submit when being destroyed", async function () {
+            document.body.innerHTML = `
+              <form class="pat-autosubmit" data-pat-autosubmit="delay: 10">
+                <input name="q">
+              </form>
+            `;
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            let submit_dispatched = false;
+            form.addEventListener("submit", () => {
+                submit_dispatched = true;
+            });
+
+            form.querySelector("input").dispatchEvent(events.input_event());
+            instance.destroy();
+            await utils.timeout(20);
+            expect(submit_dispatched).toBe(false);
+        });
+
+        it("6.3 - is destroyed when the element is removed from the DOM", async function () {
+            document.body.innerHTML = `
+              <form class="pat-autosubmit">
+                <input name="q">
+              </form>
+            `;
+            const form = document.querySelector("form");
+            const instance = new Pattern(form);
+            await events.await_pattern_init(instance);
+
+            form.remove();
+            await utils.timeout(1);
+            expect(instance.destroyed).toBe(true);
         });
     });
 });
