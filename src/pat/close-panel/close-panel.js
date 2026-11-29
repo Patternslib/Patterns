@@ -1,27 +1,22 @@
-import Base from "../../core/base";
-import events from "../../core/events";
+import { BasePattern } from "../../core/basepattern";
+import registry from "../../core/registry";
 import utils from "../../core/utils";
 
-export default Base.extend({
-    name: "close-panel",
-    trigger: ".close-panel",
+class Pattern extends BasePattern {
+    static name = "close-panel";
+    static trigger = ".close-panel";
 
     init() {
         // Close panel support for dialog panels
         // Other modals are handled in pat-modal.
         const dialog_panel = this.el.closest("dialog");
         if (dialog_panel) {
-            events.add_event_listener(
-                dialog_panel,
-                "close-panel",
-                "close-panel--dialog",
-                () => {
-                    dialog_panel.close();
-                }
-            );
+            this.add_event_listener(dialog_panel, "close-panel", "close-dialog", () => {
+                dialog_panel.close();
+            });
         }
 
-        this.el.addEventListener("click", async (e) => {
+        this.add_event_listener(this.el, "click", "close-panel", async (e) => {
             await utils.timeout(0); // Wait for other patterns, like pat-validation.
 
             if (
@@ -37,5 +32,9 @@ export default Base.extend({
                 new Event("close-panel", { bubbles: true, cancelable: true })
             );
         });
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };

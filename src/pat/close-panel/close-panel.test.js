@@ -1,8 +1,9 @@
+import events from "../../core/events";
 import utils from "../../core/utils";
 import pat_modal from "../modal/modal";
 import registry from "../../core/registry";
 
-import "./close-panel";
+import Pattern from "./close-panel";
 import "../tooltip/tooltip";
 
 describe("pat close-panel", function () {
@@ -50,6 +51,7 @@ describe("pat close-panel", function () {
             `;
 
         registry.scan(document.body); // Also need to instantiate close-panel
+        await utils.timeout(1); // wait a tick async to settle.
 
         const dialog = document.querySelector("dialog");
 
@@ -63,7 +65,7 @@ describe("pat close-panel", function () {
 
     describe("3 - Prevents closing a panel with an invalid form when submitting but allow to cancel and close.", function () {
         it("3.1 - ... when the cancel button is not a submit button", async function () {
-            const spy_destroy_modal = jest.spyOn(pat_modal.prototype, "destroy");
+            const spy_close_modal = jest.spyOn(pat_modal.prototype, "close");
 
             document.body.innerHTML = `
               <div class="pat-modal">
@@ -82,19 +84,19 @@ describe("pat close-panel", function () {
             el.querySelector("button.submit").click();
             await utils.timeout(1); // wait a tick for async to settle.
 
-            expect(spy_destroy_modal).not.toHaveBeenCalled();
+            expect(spy_close_modal).not.toHaveBeenCalled();
 
             // A non-submit close-panel button does not check for validity.
             el.querySelector("button.cancel").click();
             await utils.timeout(1); // wait a tick for async to settle.
 
-            expect(spy_destroy_modal).toHaveBeenCalled();
+            expect(spy_close_modal).toHaveBeenCalled();
 
-            spy_destroy_modal.mockRestore();
+            spy_close_modal.mockRestore();
         });
 
         it("3.2 - ... when the cancel button is a submit button but has the formnovalidate attribute set", async function () {
-            const spy_destroy_modal = jest.spyOn(pat_modal.prototype, "destroy");
+            const spy_close_modal = jest.spyOn(pat_modal.prototype, "close");
 
             document.body.innerHTML = `
               <div class="pat-modal">
@@ -113,19 +115,19 @@ describe("pat close-panel", function () {
             el.querySelector("button.submit").click();
             await utils.timeout(1); // wait a tick for async to settle.
 
-            expect(spy_destroy_modal).not.toHaveBeenCalled();
+            expect(spy_close_modal).not.toHaveBeenCalled();
 
             // A non-submit close-panel button does not check for validity.
             el.querySelector("button.cancel").click();
             await utils.timeout(1); // wait a tick for async to settle.
 
-            expect(spy_destroy_modal).toHaveBeenCalled();
+            expect(spy_close_modal).toHaveBeenCalled();
 
-            spy_destroy_modal.mockRestore();
+            spy_close_modal.mockRestore();
         });
 
         it("3.3 - ... when the cancel button is a submit input but has the formnovalidate attribute set", async function () {
-            const spy_destroy_modal = jest.spyOn(pat_modal.prototype, "destroy");
+            const spy_close_modal = jest.spyOn(pat_modal.prototype, "close");
 
             document.body.innerHTML = `
               <div class="pat-modal">
@@ -144,15 +146,60 @@ describe("pat close-panel", function () {
             el.querySelector("button.submit").click();
             await utils.timeout(1); // wait a tick for async to settle.
 
-            expect(spy_destroy_modal).not.toHaveBeenCalled();
+            expect(spy_close_modal).not.toHaveBeenCalled();
 
             // A non-submit close-panel button does not check for validity.
             el.querySelector("input.cancel").click();
             await utils.timeout(1); // wait a tick for async to settle.
 
-            expect(spy_destroy_modal).toHaveBeenCalled();
+            expect(spy_close_modal).toHaveBeenCalled();
 
-            spy_destroy_modal.mockRestore();
+            spy_close_modal.mockRestore();
         });
+    });
+
+    it("4 - Dispatches a close-panel event on click.", async function () {
+        document.body.innerHTML = `
+            <div class="panel">
+                <button type="button" class="close-panel">close</button>
+            </div>
+        `;
+        const el = document.querySelector(".close-panel");
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
+
+        const callback = jest.fn();
+        document.querySelector(".panel").addEventListener("close-panel", callback);
+
+        el.click();
+        await utils.timeout(1); // close-button is async - wait for it.
+        expect(callback).toHaveBeenCalledTimes(1);
+    });
+
+    it("5 - Removes the event listeners on destroy.", async function () {
+        document.body.innerHTML = `
+            <dialog open>
+                <button type="button" class="close-panel">close</button>
+            </dialog>
+        `;
+        const dialog = document.querySelector("dialog");
+        const el = document.querySelector(".close-panel");
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
+
+        const callback = jest.fn();
+        dialog.addEventListener("close-panel", callback);
+
+        instance.destroy();
+
+        // The click does not dispatch close-panel anymore.
+        el.click();
+        await utils.timeout(1); // close-button is async - wait for it.
+        expect(callback).not.toHaveBeenCalled();
+
+        // The dialog is not closed via close-panel events from other sources
+        // anymore.
+        dialog.dispatchEvent(new Event("close-panel"));
+        expect(dialog.open).toBe(true);
     });
 });
