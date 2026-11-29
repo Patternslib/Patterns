@@ -1,6 +1,6 @@
 import events from "../../core/events";
 import utils from "../../core/utils";
-import pat_modal from "../modal/modal";
+import pat_modal from "../modal/modal--implementation";
 import registry from "../../core/registry";
 
 import Pattern from "./close-panel";

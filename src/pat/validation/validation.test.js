@@ -351,7 +351,7 @@ describe("pat-validation", function () {
         it("1.15 - Prevents pat-modal closing with a pat-inject when invalid.", async function () {
             await import("../close-panel/close-panel");
             const pat_inject = (await import("../inject/inject")).default;
-            const pat_modal = (await import("../modal/modal")).default;
+            const pat_modal = (await import("../modal/modal--implementation")).default;
             const registry = (await import("../../core/registry")).default;
 
             document.body.innerHTML = `
@@ -380,7 +380,7 @@ describe("pat-validation", function () {
 
         it("1.16 - Prevents pat-modal closing when invalid.", async function () {
             await import("../close-panel/close-panel");
-            const pat_modal = (await import("../modal/modal")).default;
+            const pat_modal = (await import("../modal/modal--implementation")).default;
             const registry = (await import("../../core/registry")).default;
 
             document.body.innerHTML = `
@@ -408,7 +408,7 @@ describe("pat-validation", function () {
 
         it("1.17 - Prevents pat-modal closing when invalid with custom validation rule.", async function () {
             await import("../close-panel/close-panel");
-            const pat_modal = (await import("../modal/modal")).default;
+            const pat_modal = (await import("../modal/modal--implementation")).default;
             const registry = (await import("../../core/registry")).default;
 
             const spy_close_modal = jest.spyOn(pat_modal.prototype, "close");

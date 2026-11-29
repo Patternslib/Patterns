@@ -2,7 +2,7 @@ import { BasePattern } from "../../core/basepattern";
 import dom from "../../core/dom";
 import events from "../../core/events";
 import logging from "../../core/logging";
-import Modal from "../modal/modal";
+import Modal from "../modal/modal--implementation";
 import Parser from "../../core/parser";
 import registry from "../../core/registry";
 import store from "../../core/store";
