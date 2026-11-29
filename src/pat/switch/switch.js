@@ -1,9 +1,9 @@
 // Patterns switch - toggle classes on click
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
-import events from "../../core/events";
 import logging from "../../core/logging";
+import registry from "../../core/registry";
 import store from "../../core/store";
 import utils from "../../core/utils";
 
@@ -15,16 +15,18 @@ parser.addArgument("remove");
 parser.addArgument("add");
 parser.addArgument("store", "none", ["none", "session", "local"]);
 
-export default Base.extend({
-    name: "switch",
-    trigger: ".pat-switch",
+class Pattern extends BasePattern {
+    static name = "switch";
+    static trigger = ".pat-switch";
+    static parser = parser;
+
+    parser_multiple = true;
 
     init() {
-        this.options = this._validateOptions(parser.parse(this.el, this.options, true));
+        this.options = this._validateOptions(this.options);
 
-        events.add_event_listener(this.el, "click", "pat-switch--on-click", (e) => {
-            // TODO: e.target.tagName
-            if (e.tagName === "A") {
+        this.add_event_listener(this.el, "click", "on-click", (e) => {
+            if (this.el.tagName === "A") {
                 e.preventDefault();
             }
             this._go();
@@ -40,16 +42,12 @@ export default Base.extend({
                     this._update(option.selector, state.remove, state.add);
             }
         }
-    },
-
-    destroy() {
-        events.remove_event_listener(this.el, "pat-switch--on-click");
-    },
+    }
 
     execute() {
-        // jQuery API to toggle a switch
+        // API to toggle a switch
         this._go();
-    },
+    }
 
     _go() {
         for (const option of this.options) {
@@ -61,9 +59,9 @@ export default Base.extend({
                 });
         }
         $(this.el).trigger("resize"); // See: https://github.com/Patternslib/Patterns/pull/539
-    },
+    }
 
-    _validateOptions: function (options) {
+    _validateOptions(options) {
         var correct = [];
 
         let logged_error = false;
@@ -85,9 +83,9 @@ export default Base.extend({
         }
 
         return correct;
-    },
+    }
 
-    _update: function (selector, remove, add) {
+    _update(selector, remove, add) {
         const targets = document.querySelectorAll(selector);
         for (const target of targets) {
             if (remove) {
@@ -104,5 +102,9 @@ export default Base.extend({
                 dom: target,
             });
         }
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
