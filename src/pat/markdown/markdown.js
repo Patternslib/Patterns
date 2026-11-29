@@ -43,8 +43,9 @@ class Pattern extends BasePattern {
                 // If the code block language was set in a fenced code block,
                 // marked has already set the language as a class on the code tag.
                 // pat-syntax-highlight will understand this.
-                new SyntaxHighlight(pre);
-                await events.await_event(pre, "init.syntax-highlight.patterns");
+                // Await the instance, as the pattern might be loaded lazily.
+                const instance = await new SyntaxHighlight(pre);
+                await events.await_pattern_init(instance);
             }
         }
 
