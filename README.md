@@ -24,8 +24,7 @@ Other browser version may work too, but are not actively tested against.
 
 Make sure, you have these requirements installed:
 
-    - Node.js ( https://nodejs.org/en/ )
-    - yarn ( https://yarnpkg.com/ )
+    - Node.js ( https://nodejs.org/ )
     - make
     - git
 
@@ -43,7 +42,7 @@ which contains Patterns and all its dependencies:
 
 Alternatively, you can [download a bundle at patternslib.com](http://patternslib.com/download.html).
 
-To start the development server, use `make serve` or `npx yarn start` and access the demo pages via [http://localhost:3001/](http://localhost:3001/).
+To start the development server, use `make serve` or `npx pnpm run start` and access the demo pages via [http://localhost:3001/](http://localhost:3001/).
 The files are watched and the bundle re-built on changes.
 You can access the bundle directly at [http://localhost:3001/bundle.min.js](http://localhost:3001/bundle.min.js).
 
@@ -146,17 +145,17 @@ https://formidable.com/blog/2018/finding-webpack-duplicates-with-inspectpack-plu
 
 Build the stats.json file:
 
-    yarn build:stats
+    pnpm run build:stats
 
 Check dependency tree and why which package was included:
 https://www.npmjs.com/package/whybundled
 
-    whybundled stats.json
+    npx whybundled stats.json
 
 Visualize dependency tree and analyze bundle size:
 https://www.npmjs.com/package/webpack-bundle-analyzer
 
-    webpack-bundle-analyzer stats.json
+    npx webpack-bundle-analyzer stats.json
 
 ### Organisations and projects which use Patternslib
 
