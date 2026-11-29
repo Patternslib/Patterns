@@ -1,4 +1,4 @@
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import events from "../../core/events";
 import logging from "../../core/logging";
 import Parser from "../../core/parser";
@@ -14,18 +14,20 @@ parser.addArgument("mode", "replace", ["replace", "append", "desktop-notificatio
 
 const rfp_key = "pat-push__desktop-notification__request_for_permission";
 
-export default Base.extend({
-    name: "push",
-    trigger: ".pat-push",
+class Pattern extends BasePattern {
+    static name = "push";
+    static trigger = ".pat-push";
+    static parser = parser;
 
     init() {
-        this.options = parser.parse(this.el, this.options);
-
         if (
             this.options.mode === "desktop-notification" &&
-            !(Notification.permission in ["denied", "granted"])
+            "Notification" in window &&
+            !["denied", "granted"].includes(Notification.permission)
         ) {
             // Try to get a notification permission on any click.
+            // This is a global event listener, shared by all pat-push
+            // instances and removed once the permission was requested.
             events.add_event_listener(
                 document,
                 "click",
@@ -34,7 +36,7 @@ export default Base.extend({
             );
         }
 
-        document.body.addEventListener("push", (e) => {
+        this.add_event_listener(document.body, "push", "on-push", (e) => {
             logger.debug("received push marker");
             const data = e?.detail?.body;
             if (data === this.options.pushId) {
@@ -47,7 +49,7 @@ export default Base.extend({
                 }
             }
         });
-    },
+    }
 
     async perform_inject() {
         let data = null;
@@ -61,7 +63,7 @@ export default Base.extend({
             );
         }
 
-        if (data === null) {
+        if (data === null || this.destroyed) {
             return;
         }
 
@@ -71,7 +73,7 @@ export default Base.extend({
             this.el.innerHTML = data;
         }
         registry.scan(this.el);
-    },
+    }
 
     async desktop_notification__request_permission() {
         // Wait a bit to make the dialog more prominent...
@@ -81,7 +83,7 @@ export default Base.extend({
         // Note: Current browsers don't allow an automatic request for
         //       permission but need an interaction to allow it.
         //       The following code won't work out of the box in such cases.
-        if (!(Notification.permission in ["denied", "granted"])) {
+        if (!["denied", "granted"].includes(Notification.permission)) {
             Notification.requestPermission((permission) => {
                 // Unregister the event handler, which should only be necessary once.
                 events.remove_event_listener(document, rfp_key);
@@ -92,7 +94,7 @@ export default Base.extend({
                 }
             });
         }
-    },
+    }
 
     async desktop_notification() {
         // Let's check if the browser supports notifications
@@ -150,5 +152,9 @@ export default Base.extend({
                 });
             }
         }
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
