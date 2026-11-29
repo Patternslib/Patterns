@@ -416,7 +416,7 @@ describe("pat-inject", function () {
         it("5.9 - rebase pattern configuration", async () => {
             await import("../calendar/calendar");
             await import("../collapsible/collapsible");
-            await import("../date-picker/date-picker");
+            await import("../date-picker/date-picker--implementation");
             await import("../datetime-picker/datetime-picker");
 
             const res = rebaseHTML(

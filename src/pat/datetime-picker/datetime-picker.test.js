@@ -1,5 +1,5 @@
 import Pattern from "./datetime-picker";
-import { storage } from "../date-picker/date-picker";
+import { storage } from "../date-picker/date-picker--implementation";
 import i18n from "../date-picker/i18n.json";
 import events from "../../core/events";
 import utils from "../../core/utils";

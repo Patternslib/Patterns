@@ -43,7 +43,7 @@ class Pattern extends BasePattern {
         if (window.__patternslib_import_styles) {
             import("./_datetime-picker.scss");
         }
-        const DatePicker = (await import("../date-picker/date-picker")).default;
+        const DatePicker = (await import("../date-picker/date-picker--implementation")).default;
         if (this.destroyed) {
             return;
         }
