@@ -1,6 +1,6 @@
 import $ from "jquery";
 import events from "../../core/events";
-import pattern, { storage } from "./date-picker";
+import Pattern, { storage } from "./date-picker";
 import pattern_auto_submit from "../auto-submit/auto-submit";
 import utils from "../../core/utils";
 import { jest } from "@jest/globals";
@@ -73,8 +73,8 @@ describe("pat-date-picker", function () {
         document.body.innerHTML = '<input type="date" class="pat-date-picker"/>';
         const el = document.querySelector("input[type=date]");
 
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const display_el = document.querySelector("time");
         expect(display_el).toBeTruthy();
@@ -97,8 +97,8 @@ describe("pat-date-picker", function () {
         document.body.innerHTML =
             '<input type="date" class="pat-date-picker" data-pat-date-picker="first-day: 1" />';
         const el = document.querySelector("input[type=date]");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
         const display_el = document.querySelector("time");
         display_el.click();
 
@@ -110,8 +110,8 @@ describe("pat-date-picker", function () {
         document.body.innerHTML =
             '<input type="date" class="pat-date-picker" value="1900-01-01"/>';
         const el = document.querySelector("input[type=date]");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
         const display_el = document.querySelector("time");
         display_el.click();
 
@@ -132,8 +132,8 @@ describe("pat-date-picker", function () {
         document.body.innerHTML =
             '<input type="date" class="pat-date-picker" data-pat-date-picker="week-numbers: show" value="2017-09-18"/>';
         const el = document.querySelector("input[type=date]");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
         const display_el = document.querySelector("time");
         display_el.click();
 
@@ -147,8 +147,8 @@ describe("pat-date-picker", function () {
             document.body.innerHTML =
                 '<input type="date" class="pat-date-picker" value="2018-10-21" data-pat-date-picker="i18n:/path/to/i18njson" />';
             const el = document.querySelector("input[type=date]");
-            pattern.init(el);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
             const display_el = document.querySelector("time");
             display_el.click();
 
@@ -179,8 +179,8 @@ describe("pat-date-picker", function () {
                 />
             `;
             const els = document.querySelectorAll("input[type=date]");
-            pattern.init(els[0]);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance_1 = new Pattern(els[0]);
+            await events.await_pattern_init(instance_1);
             expect(global.fetch).toHaveBeenCalledTimes(1);
 
             // Initializing the other pattern should not lead to another AJAX call.
@@ -192,8 +192,8 @@ describe("pat-date-picker", function () {
             // the cached value should be used and no more AJAX calls should be
             // made.
 
-            pattern.init(els[1]);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance_2 = new Pattern(els[1]);
+            await events.await_pattern_init(instance_2);
             expect(global.fetch).toHaveBeenCalledTimes(1);
 
             // Clear the storage
@@ -212,8 +212,8 @@ describe("pat-date-picker", function () {
             document.body.innerHTML =
                 '<input type="date" class="pat-date-picker" value="2018-10-21" data-pat-date-picker="i18n:/path/to/i18njson" />';
             const el = document.querySelector("input[type=date]");
-            pattern.init(el);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
             const display_el = document.querySelector("time");
             display_el.click();
 
@@ -237,9 +237,10 @@ describe("pat-date-picker", function () {
             const start = wrapper.querySelector("input[name=start]");
             const end = wrapper.querySelector("input[name=end]");
 
-            pattern.init(start);
-            pattern.init(end);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance_start = new Pattern(start);
+            const instance_end = new Pattern(end);
+            await events.await_pattern_init(instance_start);
+            await events.await_pattern_init(instance_end);
 
             const start_display = document.querySelectorAll("time")[0];
             const end_display = document.querySelectorAll("time")[1];
@@ -331,9 +332,10 @@ describe("pat-date-picker", function () {
             const start = wrapper.querySelector("input[name=start]");
             const end = wrapper.querySelector("input[name=end]");
 
-            pattern.init(start);
-            pattern.init(end);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance_start = new Pattern(start);
+            const instance_end = new Pattern(end);
+            await events.await_pattern_init(instance_start);
+            await events.await_pattern_init(instance_end);
 
             const start_display = document.querySelectorAll("time")[0];
 
@@ -377,8 +379,8 @@ describe("pat-date-picker", function () {
         document.body.innerHTML =
             '<input type="date" class="pat-date-picker" value="2021-03-09" data-pat-date-picker="output-format: Do MMMM YYYY; locale: de"/>';
         const el = document.querySelector("input[type=date]");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
         const display_el = document.querySelector("time");
 
         // <time> element should contain the pre-set date in iso format
@@ -399,8 +401,8 @@ describe("pat-date-picker", function () {
         document.body.innerHTML =
             '<input type="date" class="pat-date-picker" value="2021-03-09"/>';
         const el = document.querySelector("input[type=date]");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
         const display_el = document.querySelector("time");
 
         // Initial values on input field and time element
@@ -453,8 +455,8 @@ describe("pat-date-picker", function () {
         document.body.innerHTML =
             '<input type="date" class="pat-date-picker" value="2021-03-09" data-pat-date-picker="output-format: DD.MM.YYYY"/>';
         const el = document.querySelector("input[type=date]");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
         const display_el = document.querySelector("time");
 
         // Initial values on input field and time element
@@ -507,8 +509,8 @@ describe("pat-date-picker", function () {
         document.body.innerHTML =
             '<input type="date" class="pat-date-picker" value="2021-03-01" required/>';
         const el = document.querySelector("input[type=date]");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
         const display_el = document.querySelector("time");
 
         // Initial values on input field and time element
@@ -543,8 +545,8 @@ describe("pat-date-picker", function () {
             '<input type="date" class="pat-date-picker" data-pat-date-picker="behavior: native"/>';
         const el = document.querySelector("input[type=date]");
 
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const display_el = document.querySelector("time");
         // In native move with styled fallback we do not use the <time> element.
@@ -593,7 +595,7 @@ describe("pat-date-picker", function () {
         const response = await mock_fetch_i18n();
         storage.set("/keyboard-i18n.json", await response.json());
         const el = document.querySelector("input");
-        const instance = new pattern(el);
+        const instance = new Pattern(el);
 
         try {
             await events.await_pattern_init(instance);
@@ -628,8 +630,8 @@ describe("pat-date-picker", function () {
             />';
         `;
         const el = document.querySelector("input[type=date]");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const display_el = document.querySelector("time");
 
@@ -655,9 +657,12 @@ describe("pat-date-picker", function () {
             </form>
         `;
 
-        pattern_auto_submit.init(document.querySelector("form"));
-        pattern.init(document.querySelector("input"));
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance_auto_submit = new pattern_auto_submit(
+            document.querySelector("form"),
+        );
+        await events.await_pattern_init(instance_auto_submit);
+        const instance = new Pattern(document.querySelector("input"));
+        await events.await_pattern_init(instance);
 
         const handle_submit = jest.fn();
         $(document.querySelector("form")).on("submit", handle_submit);
@@ -689,8 +694,8 @@ describe("pat-date-picker", function () {
         const instance_validation = new pattern_validation(form);
         await events.await_pattern_init(instance_validation);
 
-        new pattern(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         // Open the date picker
         document.querySelector("time").click();
@@ -717,8 +722,8 @@ describe("pat-date-picker", function () {
                 placeholder="Select a date"
                 />`;
         const el = document.querySelector("input[type=date]");
-        new pattern(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const display_el = document.querySelector("time");
         expect(display_el).toBeTruthy();
@@ -744,5 +749,81 @@ describe("pat-date-picker", function () {
         expect(display_el.textContent).toBe("Select a date");
         // input element should be empty
         expect(el.value).toBe("");
+    });
+
+    describe("16 - destroy", function () {
+        it("16.1 - Removes the Pikaday calendar on destroy.", async () => {
+            document.body.innerHTML = `<input type="date" class="pat-date-picker"/>`;
+            const el = document.querySelector("input[type=date]");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            expect(el["pattern-date-picker"]).toBe(instance);
+            expect(instance.pikaday).toBeTruthy();
+            expect(document.querySelectorAll(".pika-single").length).toBe(1);
+
+            instance.destroy();
+
+            expect(instance.destroyed).toBe(true);
+            expect(instance.pikaday).toBe(null);
+            expect(el["pattern-date-picker"]).toBe(undefined);
+            expect(document.querySelectorAll(".pika-single").length).toBe(0);
+        });
+
+        it("16.2 - Is destroyed when the element is removed from the DOM.", async () => {
+            document.body.innerHTML = `
+                <div class="wrapper">
+                    <input type="date" class="pat-date-picker"/>
+                </div>
+            `;
+            const el = document.querySelector("input[type=date]");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+            expect(document.querySelectorAll(".pika-single").length).toBe(1);
+
+            document.querySelector(".wrapper").remove();
+            await utils.timeout(1);
+
+            expect(instance.destroyed).toBe(true);
+            expect(document.querySelectorAll(".pika-single").length).toBe(0);
+        });
+
+        it("16.3 - Stops updating from the after-input on destroy.", async () => {
+            document.body.innerHTML = `
+                <input name="start" type="date" />
+                <input name="end" type="date" class="pat-date-picker"
+                    data-pat-date-picker="behavior: native; after: input[name=start]" />
+            `;
+            const start = document.querySelector("input[name=start]");
+            const end = document.querySelector("input[name=end]");
+            const instance = new Pattern(end);
+            await events.await_pattern_init(instance);
+
+            start.value = "2021-10-21";
+            start.dispatchEvent(new Event("change"));
+            expect(end.value).toBe("2021-10-21");
+
+            instance.destroy();
+
+            start.value = "2021-10-25";
+            start.dispatchEvent(new Event("change"));
+            expect(end.value).toBe("2021-10-21");
+        });
+
+        it("16.4 - Does not create a Pikaday calendar when destroyed while initializing.", async () => {
+            document.body.innerHTML = `<input type="date" class="pat-date-picker"/>`;
+            const el = document.querySelector("input[type=date]");
+            // Destroy the pattern during init, before Pikaday is loaded.
+            jest.spyOn(Pattern.prototype, "add_clear_button").mockImplementation(
+                function () {
+                    this.destroy();
+                },
+            );
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            expect(instance.pikaday).toBe(null);
+            expect(document.querySelectorAll(".pika-single").length).toBe(0);
+        });
     });
 });

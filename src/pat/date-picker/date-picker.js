@@ -1,10 +1,11 @@
 /* pat-date-picker  - Polyfill for input type=date */
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import logging from "../../core/logging";
 import Parser from "../../core/parser";
 import dom from "../../core/dom";
 import events from "../../core/events";
+import registry from "../../core/registry";
 import store from "../../core/store";
 import utils from "../../core/utils";
 
@@ -33,19 +34,17 @@ parser.addAlias("behaviour", "behavior");
 
 export const storage = store.session("pat-date-picker");
 
-export default Base.extend({
-    name: "date-picker",
-    trigger: ".pat-date-picker",
-    parser: parser,
-    format: "YYYY-MM-DD",
+class Pattern extends BasePattern {
+    static name = "date-picker";
+    static trigger = ".pat-date-picker";
+    static parser = parser;
+
+    format = "YYYY-MM-DD";
+    pikaday = null;
 
     async init() {
         const el = this.el;
         const disabled = this.el.disabled;
-
-        //TODO: make parser with options extend missing options.
-        //this.options = parser.parse(el, opts);
-        this.options = $.extend(parser.parse(el), this.options);
 
         if (!disabled && this.options.after) {
             // Set the date depending on another date which must be ``offset-days``
@@ -53,7 +52,7 @@ export default Base.extend({
             // date.
             const befores = document.querySelectorAll(this.options.after);
             for (const b_el of befores) {
-                b_el.addEventListener("change", (e) => {
+                this.add_event_listener(b_el, "change", "update-after", (e) => {
                     let b_date = e.target.value; // the "before-date"
                     b_date = b_date ? new Date(b_date) : null;
                     if (!b_date) {
@@ -87,18 +86,11 @@ export default Base.extend({
             // clicks on other controls, such as a companion time field.
             const label = display_el.closest("label");
             if (label) {
-                events.add_event_listener(
-                    label,
-                    "click",
-                    "pat-date-picker--label",
-                    (e) => {
-                        if (
-                            !e.target.closest("input, button, select, textarea, a[href]")
-                        ) {
-                            e.preventDefault();
-                        }
-                    },
-                );
+                this.add_event_listener(label, "click", "suppress-label-click", (e) => {
+                    if (!e.target.closest("input, button, select, textarea, a[href]")) {
+                        e.preventDefault();
+                    }
+                });
             }
 
             let pat_display_time;
@@ -112,6 +104,16 @@ export default Base.extend({
                     display_time_config.locale = this.options.locale;
                 }
                 pat_display_time = new PatDisplayTime(display_el, display_time_config);
+                // Wait for pat-display-time to format the date before adding
+                // the clear button and placeholder.
+                try {
+                    await events.await_pattern_init(pat_display_time);
+                } catch {
+                    // Not initialized, e.g. because the element was removed.
+                }
+                if (this.destroyed) {
+                    return;
+                }
             } else if (this.el.value) {
                 display_el.textContent = el.value;
             }
@@ -124,18 +126,9 @@ export default Base.extend({
                     display_el.innerHTML = `<span class="placeholder">${this.el.placeholder}</span>`;
                 }
             };
-            if (pat_display_time) {
-                // Add the additional elements after display time has
-                // eventually cleared the contents or done any other changes.
-                $(display_el).on("init.display-time.patterns", () => {
-                    _add_additional();
-                });
-            } else {
-                // If no `pat-display-time` was used, add immediately.
-                _add_additional();
-            }
+            _add_additional();
 
-            this.el.addEventListener("change", () => {
+            this.add_event_listener(this.el, "change", "update-display", () => {
                 display_el.setAttribute("datetime", this.el.value);
                 if (pat_display_time && this.el.value) {
                     pat_display_time.format();
@@ -209,8 +202,18 @@ export default Base.extend({
                 config.i18n = i18n;
             }
         }
+        if (this.destroyed) {
+            // Destroyed while loading the dependencies.
+            return;
+        }
         this.pikaday = new Pikaday(config);
-    },
+    }
+
+    destroy() {
+        this.pikaday?.destroy();
+        this.pikaday = null;
+        super.destroy();
+    }
 
     add_clear_button(el_append_to) {
         if (!this.el.disabled && !this.el.required && this.el.value) {
@@ -224,7 +227,7 @@ export default Base.extend({
             });
             el_append_to.appendChild(clear_button);
         }
-    },
+    }
 
     dispatch_change_event() {
         const event = new Event("change", {
@@ -239,5 +242,9 @@ export default Base.extend({
         // Also trigger input-change
         $(this.el).trigger("input-change");
         $(this.el.form).trigger("input-change");
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
