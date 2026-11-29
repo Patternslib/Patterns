@@ -1,7 +1,6 @@
 import $ from "jquery";
 import Pattern from "./form-state";
 import events from "../../core/events";
-import utils from "../../core/utils";
 
 describe("pat-form-state", function () {
     afterEach(function () {
@@ -80,10 +79,10 @@ describe("pat-form-state", function () {
             type: "pat-ajax-error",
             jqxhr: { status: 500, statusText: "Internal Server Error" },
         });
-        await utils.timeout(1); // wait for the modal to initialize.
-
         const modal = document.querySelector(".pat-modal");
         expect(modal).toBeTruthy();
+        // pat-modal is loaded lazily. Wait for it to be initialized.
+        await events.await_event(modal, "init.modal.patterns");
         expect(modal.textContent).toContain("500 Internal Server Error");
         expect(modal["pattern-modal"]).toBeTruthy();
     });

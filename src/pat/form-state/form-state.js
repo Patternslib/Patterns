@@ -3,7 +3,7 @@ import "../../core/jquery-ext"; // for findInclusive used in input-change-events
 import { BasePattern } from "../../core/basepattern";
 import logging from "../../core/logging";
 import registry from "../../core/registry";
-import Modal from "../modal/modal--implementation";
+import Modal from "../modal/modal"; // Lazily loaded.
 import input_change_events from "../../lib/input-change-events";
 
 const log = logging.getLogger("form-state");
