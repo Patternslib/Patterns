@@ -4,100 +4,115 @@
  * Copyright 2013 Simplon B.V. - Wichert Akkerman
  */
 import $ from "jquery";
+import { BasePattern } from "../../core/basepattern";
 import registry from "../../core/registry";
 import utils from "../../core/utils";
 
-var slides = {
-    name: "slides",
-    trigger: ".pat-slides",
+class Pattern extends BasePattern {
+    static name = "slides";
+    static trigger = ".pat-slides";
 
-    setup: function () {
-        $(document).on("patterns-injected", utils.debounce(slides._reset, 100));
-    },
+    presentation = null;
 
-    async init($el) {
+    async init() {
         if (!this.el.querySelector(".slide")) {
             // no slides, nothing to do.
             return;
         }
         await import("slides/src/slides"); // loads ``Presentation`` globally.
+        if (this.destroyed) {
+            return;
+        }
 
         const parameters = new URL(window.location.href).searchParams;
-        if (parameters.get("slides") !== null) {
-            var requested_ids = slides._collapse_ids(parameters.get("slides"));
-            if (requested_ids) slides._remove_slides($el, requested_ids);
+        const requested_ids = this._collapse_ids(parameters.getAll("slides"));
+        if (requested_ids.length) {
+            this._remove_slides(requested_ids);
         }
-        $el.each(function () {
-            var presentation = new window.Presentation(this),
-                $container = $(this);
-            $container
-                .data("pat-slide", presentation)
-                .on("SlideDisplay", slides._onSlideDisplay)
-                .on("SlideHide", slides._onSlideHide);
-        });
-        return slides._hook($el);
-    },
 
-    _onSlideDisplay: function (event) {
-        var slide = event.originalEvent.detail.slide.element,
-            $videos = $("video", slide);
+        this.presentation = new window.Presentation(this.el);
 
-        $videos.each(function () {
-            if (this.paused) {
-                this.currentTime = 0;
-                this.play();
+        this.add_event_listener(this.el, "SlideDisplay", "slide-display", (event) =>
+            this._onSlideDisplay(event),
+        );
+        this.add_event_listener(this.el, "SlideHide", "slide-hide", (event) =>
+            this._onSlideHide(event),
+        );
+
+        // Rescan the slides when new content is injected into the slideshow.
+        // The ``patterns-injected`` event is triggered via jQuery, so we need
+        // to listen via jQuery.
+        const debounced_reset = utils.debounce(() => {
+            if (!this.destroyed) {
+                this._reset();
             }
-        });
-    },
+        }, 100);
+        $(this.el).on(`patterns-injected.${this.event_namespace}`, debounced_reset);
+    }
 
-    _onSlideHide: function (event) {
-        var slide = event.originalEvent.detail.slide.element,
-            $videos = $("video", slide);
+    get event_namespace() {
+        return `pat-slides--${this.uuid}`;
+    }
 
-        $videos.each(function () {
-            if (!this.paused) this.pause();
-        });
-    },
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        $(this.el).off(`.${this.event_namespace}`);
+        if (this.presentation?.running) {
+            // Stop a running presentation, which removes its global event
+            // listeners.
+            this.presentation.stop();
+        }
+        this.presentation = null;
+        super.destroy();
+    }
 
-    _collapse_ids: function (params) {
-        var ids = [];
+    _onSlideDisplay(event) {
+        const slide = event.detail.slide.element;
+        for (const video of slide.querySelectorAll("video")) {
+            if (video.paused) {
+                video.currentTime = 0;
+                video.play();
+            }
+        }
+    }
+
+    _onSlideHide(event) {
+        const slide = event.detail.slide.element;
+        for (const video of slide.querySelectorAll("video")) {
+            if (!video.paused) {
+                video.pause();
+            }
+        }
+    }
+
+    _collapse_ids(params) {
+        let ids = [];
         params.forEach(function (param) {
             if (param)
                 ids = ids.concat(
                     param.split(",").filter(function (id) {
                         return !!id;
-                    })
+                    }),
                 );
         });
         return ids;
-    },
+    }
 
-    _remove_slides: function ($shows, ids) {
-        var has_bad_id = function (idx, el) {
-            return ids.indexOf(el.id) === -1;
-        };
-
-        for (var i = 0; i < $shows.length; i++) {
-            var $show = $shows.eq(i),
-                $bad_slides = $show.find(".slide[id]").filter(has_bad_id);
-            $bad_slides.remove();
+    _remove_slides(ids) {
+        for (const slide of this.el.querySelectorAll(".slide[id]")) {
+            if (!ids.includes(slide.id)) {
+                slide.remove();
+            }
         }
-    },
+    }
 
-    _hook: function ($el) {
-        return $el
-            .off("destroy.pat-slide")
-            .on("destroy.pat-slide", utils.debounce(slides._reset, 100));
-    },
+    _reset() {
+        this.presentation?.scan();
+    }
+}
 
-    _reset: function () {
-        var $container = $(this).closest(".pat-slides"),
-            presentation = $container.data("pat-slide");
-        if (presentation) presentation.scan();
-        slides._hook($(this.trigger));
-    },
-};
-
-slides.setup();
-registry.register(slides);
-export default slides;
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
