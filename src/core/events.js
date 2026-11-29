@@ -281,12 +281,26 @@ const await_event = (el, event_name) => {
  * Usage:
  *     await events.await_pattern_init(PATTERN);
  *
- * @param {Pattern instance} pattern - The pattern instance.
+ * @param {Pattern instance} pattern - The pattern instance, or a Promise of
+ *     it as returned when instantiating a lazily loaded pattern.
  *
  * @returns {Promise} - Returns a Promise which can be used for ``await`` and which will be resolved when the event is throwm.
  *
  */
 const await_pattern_init = (pattern) => {
+    if (typeof pattern?.then === "function") {
+        // Lazily loaded patterns (see core/lazy-pattern.js) return a Promise
+        // of the pattern instance when instantiated. The instance is created
+        // synchronously when the Promise resolves while BasePattern
+        // initializes in a later tick, so the listeners below are still
+        // registered in time.
+        return pattern.then((instance) => {
+            if (!instance) {
+                throw new Error("The pattern could not be loaded.");
+            }
+            return await_pattern_init(instance);
+        });
+    }
     // See: https://stackoverflow.com/a/44746691/1337474
     return new Promise((resolve, reject) => {
         // Case initialized
