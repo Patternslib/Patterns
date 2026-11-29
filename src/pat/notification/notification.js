@@ -1,6 +1,6 @@
 // Patterns notification - Display (self-healing) notifications.
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import dom from "../../core/dom";
 import events from "../../core/events";
 import inject from "../inject/inject";
@@ -22,28 +22,45 @@ parser.addArgument("controls", "icons", ["icons", "buttons", "none"]);
 parser.addArgument("class");
 parser.addArgument("close-text", "Close");
 
-export default Base.extend({
-    name: "notification",
-    trigger: ".pat-notification",
-    count: 0,
+// Counter for unique notification panel ids.
+let count = 0;
 
-    init($el, opts) {
+class Pattern extends BasePattern {
+    static name = "notification";
+    static trigger = ".pat-notification";
+    static parser = parser;
+
+    // The notification panel wrapping the pattern element.
+    panel = null;
+
+    init() {
         if (this.el.matches("a, form")) {
-            this._init_inject($el, opts);
+            this._init_inject();
         } else {
-            this._init_notification($el, opts);
+            this.panel = this._init_notification(this.el, this.options);
         }
-    },
+    }
 
-    _init_notification($el, opts) {
-        this.count++;
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        // Stop the healing timer of the notification panel of this element.
+        // Notifications created via injection are independent of the
+        // triggering element and heal on their own.
+        if (this.panel) {
+            clearTimeout(dom.get_data(this.panel, "timer"));
+        }
+        super.destroy();
+    }
 
-        const el = $el[0];
-        const options = parser.parse($el, opts);
+    _init_notification(el, options) {
+        count++;
+
         const closetext = options.closeText;
 
         const wrapper = document.createElement("div");
-        wrapper.setAttribute("id", `pat-notification-${this.count}`);
+        wrapper.setAttribute("id", `pat-notification-${count}`);
         wrapper.setAttribute("class", "pat-notification-panel");
         dom.wrap(el, wrapper);
 
@@ -124,13 +141,15 @@ export default Base.extend({
         log.debug(`Healing value is: ${healing}`);
         dom.set_data(wrapper, "healing", healing);
 
-        $el.animate({ opacity: 1 }, "fast", () => {
+        $(el).animate({ opacity: 1 }, "fast", () => {
             this.init_remove_timer(wrapper);
         });
-    },
 
-    _init_inject($el) {
-        $el[0].addEventListener("pat-inject-success", (e) => {
+        return wrapper;
+    }
+
+    _init_inject() {
+        this.add_event_listener(this.el, "pat-inject-success", "inject-success", (e) => {
             const $trigger = $(e.target);
             const cfg = parser.parse($trigger, { type: "banner" });
 
@@ -145,7 +164,7 @@ export default Base.extend({
             } else {
                 $temp.prependTo($trigger);
             }
-            this._init_notification($temp, cfg);
+            this._init_notification($temp[0], cfg);
 
             // XXX: Do this later as inject tries to access its target afterwards.
             // This should be fixed in injection.
@@ -153,10 +172,10 @@ export default Base.extend({
                 $("#pat-notification-temp").remove();
             }, 0);
         });
-        inject.init($el, {
+        inject.init($(this.el), {
             target: "#pat-notification-temp",
         });
-    },
+    }
 
     init_remove_timer(panel) {
         const healing = dom.get_data(panel, "healing");
@@ -171,23 +190,23 @@ export default Base.extend({
                 }, healing)
             );
         }
-    },
+    }
 
     onMouseEnter(e) {
         dom.set_data(e.target, "persistent", true);
-    },
+    }
 
     onMouseLeave(e) {
         const panel = e.target;
         dom.set_data(panel, "persistent", false);
         this.init_remove_timer(panel);
-    },
+    }
 
     onClick(e) {
         const panel = e.target.closest(".pat-notification-panel");
         dom.set_data(panel, "persistent", false);
         this.remove(panel);
-    },
+    }
 
     remove(panel) {
         if (
@@ -221,5 +240,9 @@ export default Base.extend({
                 },
             }
         );
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
