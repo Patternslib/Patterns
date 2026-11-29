@@ -2,6 +2,41 @@
 
 See the [history](./docs/history/index.md) for older changelog entries.
 
+## [9.12.0-alpha.2](https://github.com/Patternslib/Patterns/compare/9.12.0-alpha.1...9.12.0-alpha.2) (2026-11-29)
+
+### Bug Fixes
+
+- **pat-validation:** Do not share errors between same-named inputs. ([1021419](https://github.com/Patternslib/Patterns/commit/10214199d70c1ed95a77103da239994ca4a987c3))
+
+    Only errors which belong to the group of inputs with the same name -
+    min-values, max-values and a required radio group - are shared between
+    these inputs. All other errors belong to the single input.
+
+    Before, checking one input cleared the errors of all inputs with the same
+    name. E.g. a date and a time input with the same name: checking the time
+    input cleared the not-after error of the date input and an invalid form
+    could be submitted. This was a regression in 9.12.0-alpha.1.
+
+    The group error is computed the same way by any input of the group, also
+    if min-values or max-values is defined on only one input. The group error
+    message is shown once after the last input of the group and only if no
+    input of the group shows its own error.
+
+    Breaking change for JavaScript users: set_error() and remove_error() only
+    affect the given input. remove_error() defaults to all_of_group = false.
+    The new methods check_group(), render_error_message() and
+    render_group_error_message() handle the group errors and messages.
+
+    Ref: ADR 0008
+
+    Assisted-by: Claude Opus 5.5
+
+### Maintenance
+
+- **docs:** Add ADR 0008 on own and group errors in pat-validation. ([0896e4f](https://github.com/Patternslib/Patterns/commit/0896e4faafe7fda693abe4e11bb1eaf50b2ad509))
+
+    Assisted-by: Claude Opus 5.5
+
 ## [9.12.0-alpha.1](https://github.com/Patternslib/Patterns/compare/9.12.0-alpha.0...9.12.0-alpha.1) (2026-11-28)
 
 ### Breaking Changes
