@@ -1,6 +1,7 @@
 // Patterns forward - Forward click events
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
+import registry from "../../core/registry";
 import utils from "../../core/utils";
 
 export const parser = new Parser("forward");
@@ -8,13 +9,14 @@ parser.addArgument("selector");
 parser.addArgument("trigger", "click", ["click", "auto"]);
 parser.addArgument("delay");
 
-export default Base.extend({
-    name: "forward",
-    trigger: ".pat-forward",
-    skip: false,
+class Pattern extends BasePattern {
+    static name = "forward";
+    static trigger = ".pat-forward";
+    static parser = parser;
+
+    skip = false;
 
     init() {
-        this.options = parser.parse(this.el, this.options);
         if (!this.options.selector) {
             return;
         }
@@ -22,11 +24,11 @@ export default Base.extend({
             this.options.delay = utils.parseTime(this.options.delay);
         }
 
-        this.el.addEventListener("click", this.on_click.bind(this));
+        this.add_event_listener(this.el, "click", "on-click", this.on_click.bind(this));
         if (this.options.trigger === "auto") {
             this.el.click();
         }
-    },
+    }
 
     async on_click(event) {
         if (this.skip) {
@@ -36,6 +38,9 @@ export default Base.extend({
         event.preventDefault();
         if (this.options.delay) {
             await utils.timeout(this.options.delay);
+            if (this.destroyed) {
+                return;
+            }
         }
         let targets;
         if (this.options.selector === "self") {
@@ -47,8 +52,12 @@ export default Base.extend({
         for (const el of targets) {
             el.click();
         }
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
 
 // Notes:
 //
