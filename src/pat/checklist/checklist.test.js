@@ -1,5 +1,6 @@
+import $ from "jquery";
 import Pattern from "./checklist";
-import registry from "../../core/registry";
+import events from "../../core/events";
 import utils from "../../core/utils";
 
 describe("pat-checklist", () => {
@@ -18,7 +19,8 @@ describe("pat-checklist", () => {
                 <label><input type="checkbox">Option 3</label>
             </fieldset>
         `;
-        Pattern.init(document.querySelector(".pat-checklist"));
+        const instance = new Pattern(document.querySelector(".pat-checklist"));
+        await events.await_pattern_init(instance);
 
         const [f1] = document.querySelectorAll("fieldset");
         const [b1, b2] = document.querySelectorAll("button");
@@ -79,7 +81,10 @@ describe("pat-checklist", () => {
                 <label><input type="checkbox">Option 3</label>
             </fieldset>
         `;
-        registry.scan(document.body);
+        for (const el of document.querySelectorAll(".pat-checklist")) {
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+        }
 
         const [f1, f2] = document.querySelectorAll("fieldset");
         const [b1, b2] = document.querySelectorAll("button");
@@ -175,7 +180,10 @@ describe("pat-checklist", () => {
                 </fieldset>
             </fieldset>
         `;
-        registry.scan(document.body);
+        for (const el of document.querySelectorAll(".pat-checklist")) {
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+        }
 
         const [f1, f2, f3, f4, f5, f6] = document.querySelectorAll("fieldset");
         const [b1, b2, b3, b4, b5, b6, b7, b8, b9, b10] = document.querySelectorAll("button"); // prettier-ignore
@@ -535,7 +543,8 @@ describe("pat-checklist", () => {
                 <label><input type="radio" name="radio" />3</label>
             </fieldset>
         `;
-        Pattern.init(document.querySelector(".pat-checklist"));
+        const instance = new Pattern(document.querySelector(".pat-checklist"));
+        await events.await_pattern_init(instance);
 
         const [f1] = document.querySelectorAll("fieldset");
         const [l1, l2, l3] = document.querySelectorAll("label");
@@ -563,7 +572,8 @@ describe("pat-checklist", () => {
                 <label><input type="checkbox">Option 3</label>
             </fieldset>
         `;
-        Pattern.init(document.querySelector(".pat-checklist"));
+        const instance = new Pattern(document.querySelector(".pat-checklist"));
+        await events.await_pattern_init(instance);
 
         const [f1] = document.querySelectorAll("fieldset");
         const [t1] = document.querySelectorAll("input.toggle-all");
@@ -592,5 +602,113 @@ describe("pat-checklist", () => {
         expect(i2.checked).toEqual(false);
         expect(i3.checked).toEqual(false);
         expect(t1.checked).toEqual(false);
+    });
+
+    it("Global de/select buttons can be shared by multiple pat-checklist instances.", async () => {
+        document.body.innerHTML = `
+            <button id="b1">Select all</button>
+
+            <fieldset class="pat-checklist f1" data-pat-checklist="select: #b1">
+                <label><input type="checkbox">Option 1</label>
+            </fieldset>
+
+            <fieldset class="pat-checklist f2" data-pat-checklist="select: #b1">
+                <label><input type="checkbox">Option 2</label>
+            </fieldset>
+        `;
+        for (const el of document.querySelectorAll(".pat-checklist")) {
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+        }
+
+        const [i1, i2] = document.querySelectorAll("input");
+        document.querySelector("#b1").click();
+        await utils.timeout(100);
+
+        expect(i1.checked).toBe(true);
+        expect(i2.checked).toBe(true);
+    });
+
+    it("Re-initializes after content was injected.", async () => {
+        document.body.innerHTML = `
+            <fieldset class="pat-checklist">
+                <label><input type="checkbox" checked>Option 1</label>
+            </fieldset>
+        `;
+        const el = document.querySelector(".pat-checklist");
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
+
+        el.insertAdjacentHTML(
+            "beforeend",
+            `<label class="new"><input type="checkbox">Option 2</label>`
+        );
+        const label = el.querySelector("label.new");
+        expect(label.classList.contains("unchecked")).toBe(false);
+
+        $(el).trigger("patterns-injected");
+        expect(label.classList.contains("unchecked")).toBe(true);
+    });
+
+    describe("Destroy", () => {
+        it("Removes the event listeners.", async () => {
+            document.body.innerHTML = `
+                <button id="b1">Select all</button>
+                <fieldset class="pat-checklist" data-pat-checklist="select: #b1">
+                    <label><input type="checkbox">Option 1</label>
+                </fieldset>
+            `;
+            const el = document.querySelector(".pat-checklist");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            const label = el.querySelector("label");
+            const input = el.querySelector("input");
+            expect(label.classList.contains("unchecked")).toBe(true);
+
+            instance.destroy();
+            expect(el["pattern-checklist"]).toBeUndefined();
+
+            // The global select-all button does not work anymore.
+            document.querySelector("#b1").click();
+            await utils.timeout(100);
+            expect(input.checked).toBe(false);
+
+            // Changes are not reflected anymore.
+            input.click();
+            await utils.timeout(100);
+            expect(input.checked).toBe(true);
+            expect(label.classList.contains("unchecked")).toBe(true);
+
+            // Injection events are not handled anymore.
+            el.insertAdjacentHTML(
+                "beforeend",
+                `<label class="new"><input type="checkbox">Option 2</label>`
+            );
+            $(el).trigger("patterns-injected");
+            expect(el.querySelector("label.new").classList.contains("unchecked")).toBe(
+                false
+            );
+        });
+
+        it("Is destroyed when removed from the DOM.", async () => {
+            document.body.innerHTML = `
+                <button id="b1">Select all</button>
+                <fieldset class="pat-checklist" data-pat-checklist="select: #b1">
+                    <label><input type="checkbox">Option 1</label>
+                </fieldset>
+            `;
+            const el = document.querySelector(".pat-checklist");
+            const input = el.querySelector("input");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            el.remove();
+            await utils.timeout(1);
+            expect(instance.destroyed).toBe(true);
+
+            document.querySelector("#b1").click();
+            expect(input.checked).toBe(false);
+        });
     });
 });
