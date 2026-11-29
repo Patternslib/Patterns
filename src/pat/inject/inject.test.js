@@ -417,7 +417,7 @@ describe("pat-inject", function () {
             await import("../calendar/calendar");
             await import("../collapsible/collapsible");
             await import("../date-picker/date-picker--implementation");
-            await import("../datetime-picker/datetime-picker");
+            await import("../datetime-picker/datetime-picker--implementation");
 
             const res = rebaseHTML(
                 "https://example.com/test/",
