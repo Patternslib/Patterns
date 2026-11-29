@@ -1,7 +1,8 @@
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
 import dom from "../../core/dom";
 import logging from "../../core/logging";
+import registry from "../../core/registry";
 import utils from "../../core/utils";
 
 // Lazy loading modules.
@@ -19,14 +20,13 @@ parser.add_argument("from-now", false);
 parser.add_argument("no-suffix", false);
 parser.add_argument("output-format", null);
 
-export default Base.extend({
-    name: "display-time",
-    trigger: ".pat-display-time",
+class Pattern extends BasePattern {
+    static name = "display-time";
+    static trigger = ".pat-display-time";
+    static parser = parser;
 
     async init() {
         Moment = (await import("moment")).default;
-
-        this.options = parser.parse(this.el, this.options);
 
         let lang = this.options.locale || dom.acquire_attribute(this.el, "lang") || "en";
         // we don't support any country-specific language variants, always use first 2 letters
@@ -46,13 +46,17 @@ export default Base.extend({
         }
         log.debug(`Moment.js language used: ${lang}.`);
         this.format();
-    },
+    }
 
     format() {
         const datetime = this.el.getAttribute("datetime");
         let out = "";
         if (datetime) {
-            const date = Moment(datetime, this.options.format, this.options.strict);
+            const date = Moment(
+                datetime,
+                this.options.format,
+                this.options.strict,
+            ).locale(this.lang);
             out = date;
             if (this.options.fromNow === true) {
                 if (utils.is_iso_date(datetime)) {
@@ -82,5 +86,9 @@ export default Base.extend({
             }
         }
         this.el.textContent = out;
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };

@@ -1,4 +1,5 @@
 import Pattern from "./display-time";
+import events from "../../core/events";
 import utils from "../../core/utils";
 import tzmock from "timezone-mock";
 
@@ -21,8 +22,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("Thu Apr 22 2021 03:00:00 GMT-0700");
     });
@@ -37,8 +38,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("April Thursday 22nd 2021, 3:00:00 am");
     });
@@ -53,10 +54,43 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("April Donnerstag 22. 2021, 4:00:00");
+    });
+
+    it("Keeps the locale of each instance when formatting again.", async () => {
+        document.body.innerHTML = `
+          <time
+              class="pat-display-time"
+              id="de"
+              datetime="2021-04-22T23:00Z"
+              data-pat-display-time="output-format: MMMM dddd; locale: de">
+          </time>
+          <time
+              class="pat-display-time"
+              id="en"
+              datetime="2021-04-22T23:00Z"
+              data-pat-display-time="output-format: MMMM dddd; locale: en">
+          </time>
+        `;
+        const el_de = document.querySelector("#de");
+        const el_en = document.querySelector("#en");
+
+        const instance_de = new Pattern(el_de);
+        await events.await_pattern_init(instance_de);
+        const instance_en = new Pattern(el_en);
+        await events.await_pattern_init(instance_en);
+
+        // Format again, e.g. after the datetime attribute has changed.
+        el_de.setAttribute("datetime", "2021-05-22T23:00Z");
+        instance_de.format();
+        el_en.setAttribute("datetime", "2021-05-22T23:00Z");
+        instance_en.format();
+
+        expect(el_de.textContent).toBe("Mai Samstag");
+        expect(el_en.textContent).toBe("May Saturday");
     });
 
     it("Example setting the output format explicitly in German using the lang attribute", async () => {
@@ -70,8 +104,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("April Donnerstag 22. 2021, 4:00:00");
     });
@@ -88,8 +122,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("April Donnerstag 22. 2021, 4:00:00");
     });
@@ -104,8 +138,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("04/22/2021");
     });
@@ -119,8 +153,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent.indexOf("years ago") >= 0).toBe(true);
     });
@@ -134,8 +168,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent.indexOf("years") >= 0).toBe(true);
         expect(el.textContent.indexOf("years ago") === -1).toBe(true);
@@ -150,8 +184,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent.indexOf("Jahre") >= 0).toBe(true);
     });
@@ -167,8 +201,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent.indexOf("Jahre") >= 0).toBe(true);
     });
@@ -180,8 +214,8 @@ describe("pat-display-time tests", () => {
         `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("");
     });
@@ -205,8 +239,8 @@ describe("from-now (relative date) with date only dates", () => {
             `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("today");
     });
@@ -225,8 +259,8 @@ describe("from-now (relative date) with date only dates", () => {
             `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("tomorrow");
     });
@@ -245,8 +279,8 @@ describe("from-now (relative date) with date only dates", () => {
             `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("yesterday");
     });
@@ -265,8 +299,8 @@ describe("from-now (relative date) with date only dates", () => {
             `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         // Match any of these as we did not mock the system date.
         expect(el.textContent).toMatch(
@@ -288,8 +322,8 @@ describe("from-now (relative date) with date only dates", () => {
             `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         // Match any of these as we did not mock the system date.
         expect(el.textContent).toBe("4 days ago");
@@ -309,8 +343,8 @@ describe("from-now (relative date) with date only dates", () => {
             `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("in 10 days");
     });
@@ -329,8 +363,8 @@ describe("from-now (relative date) with date only dates", () => {
             `;
         const el = document.querySelector(".pat-display-time");
 
-        Pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         expect(el.textContent).toBe("10 days ago");
     });
