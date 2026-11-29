@@ -1,6 +1,6 @@
 import $ from "jquery";
 import events from "../../core/events";
-import pattern from "./auto-suggest";
+import Pattern from "./auto-suggest";
 import utils from "../../core/utils";
 import registry from "../../core/registry";
 import { jest } from "@jest/globals";
@@ -94,11 +94,10 @@ describe("pat-autosuggest", function () {
                 data: "ajax-url: http://test.org/test",
             });
             var $el = $("input.pat-autosuggest");
-            jest.spyOn($el, "select2");
 
-            pattern.init($el);
-            await utils.timeout(1); // wait a tick for async to settle.
-            expect($el.select2.mock.calls.pop()[0].ajax).toBeDefined();
+            const instance = new Pattern($el);
+            await events.await_pattern_init(instance);
+            expect($el.data("select2").opts.ajax).toBeDefined();
             testutils.removeSelect2();
         });
 
@@ -107,8 +106,8 @@ describe("pat-autosuggest", function () {
             var $el = $("select.pat-autosuggest");
             expect($(".select2-container").length).toBe(0);
             expect($el.hasClass("select2-offscreen")).toBeFalsy();
-            pattern.init($el);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern($el);
+            await events.await_pattern_init(instance);
             expect($el.hasClass("select2-offscreen")).toBeTruthy();
             expect($(".select2-container").length).toBe(1);
             testutils.removeSelect2();
@@ -122,8 +121,8 @@ describe("pat-autosuggest", function () {
             });
             var $el = $("input.pat-autosuggest");
             expect($(".select2-search-choice").length).toBe(0);
-            pattern.init($el);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern($el);
+            await events.await_pattern_init(instance);
             expect($(".select2-search-choice").length).toBe(1);
             expect($(".select2-search-choice").hasClass("fruit")).toBeTruthy();
             expect($(".select2-search-choice").hasClass("orange")).toBeTruthy();
@@ -136,8 +135,8 @@ describe("pat-autosuggest", function () {
                 data: "words: apple,orange,pear; pre-fill: orange",
             });
             expect($(".select2-input").length).toBe(0);
-            pattern.init($("input.pat-autosuggest"));
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern($("input.pat-autosuggest"));
+            await events.await_pattern_init(instance);
             expect($(".select2-input").length).toBe(1);
             expect($(".select2-selection-limit").length).toBe(0);
             $(".select2-input").val("apple").click();
@@ -149,8 +148,8 @@ describe("pat-autosuggest", function () {
                 data: "maximum-selection-size: 1; words: apple,orange,pear; pre-fill: orange",
             });
             expect($(".select2-input").length).toBe(0);
-            pattern.init($("input.pat-autosuggest"));
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance_limit = new Pattern($("input.pat-autosuggest"));
+            await events.await_pattern_init(instance_limit);
             expect($(".select2-input").length).toBe(1);
             expect($(".select2-selection-limit").length).toBe(0);
             $(".select2-input").val("apple").click();
@@ -168,8 +167,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
             $(".select2-input").click();
             $(document.querySelector(".select2-result")).mouseup();
 
@@ -188,8 +187,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
             $(".select2-input").click();
             $(document.querySelector(".select2-result")).mouseup();
             $(".select2-input").click();
@@ -226,8 +225,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             let selected = document.querySelectorAll(".select2-search-choice");
             expect(selected.length).toBe(2);
@@ -273,8 +272,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             let selected = document.querySelectorAll(".select2-search-choice");
             expect(selected.length).toBe(2);
@@ -295,8 +294,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
             $(".select2-input").click();
             $(document.querySelector(".select2-result")).mouseup();
             $(".select2-input").click();
@@ -321,8 +320,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
             $(".select2-input").click();
             $(document.querySelector(".select2-result")).mouseup();
             $(".select2-input").click();
@@ -350,8 +349,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             let selected = document.querySelectorAll(".select2-search-choice");
             expect(selected.length).toBe(2);
@@ -372,8 +371,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             let selected = document.querySelectorAll(".select2-search-choice");
             expect(selected.length).toBe(2);
@@ -395,8 +394,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             let selected = document.querySelectorAll(".select2-search-choice");
             expect(selected.length).toBe(2);
@@ -419,8 +418,8 @@ describe("pat-autosuggest", function () {
             var $el = $("input.pat-autosuggest");
 
             expect($el.prop("placeholder")).toBe(placeholder);
-            pattern.init($el);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern($el);
+            await events.await_pattern_init(instance);
             // XXX Placeholder is used as value of the input field.
             // Change this as soon Select2 changes this odd behavior.
             expect($(".select2-input").val()).toBe(placeholder);
@@ -436,8 +435,8 @@ describe("pat-autosuggest", function () {
             var $el = $("input.pat-autosuggest");
 
             expect($el.prop("placeholder")).toBe("");
-            pattern.init($el);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern($el);
+            await events.await_pattern_init(instance);
             // XXX Placeholder is used as value of the input field.
             // Change this as soon Select2 changes this odd behavior.
             expect($(".select2-input").val()).toBe("");
@@ -465,10 +464,10 @@ describe("pat-autosuggest", function () {
                 submit_dispatched = true;
             });
 
-            new pattern(input);
-            new pattern_autosubmit(input);
-
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            const instance_autosubmit = new pattern_autosubmit(input);
+            await events.await_pattern_init(instance);
+            await events.await_pattern_init(instance_autosubmit);
 
             $(".select2-input").click();
             $(document.querySelector(".select2-result")).mouseup();
@@ -494,8 +493,8 @@ describe("pat-autosuggest", function () {
 
             const instance_validation = new pattern_validation(form);
             await events.await_pattern_init(instance_validation);
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             // Open the select2 dropdown
             $(".select2-input").click();
@@ -528,8 +527,8 @@ describe("pat-autosuggest", function () {
 
             const instance_validation = new pattern_validation(form);
             await events.await_pattern_init(instance_validation);
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             // Move focus away from select2
             $(".select2-input")[0].dispatchEvent(events.blur_event());
@@ -556,8 +555,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             let selected = document.querySelectorAll(".select2-search-choice");
 
@@ -586,8 +585,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             $(".select2-input").click();
             await utils.timeout(1); // wait for ajax to finish.
@@ -632,8 +631,8 @@ describe("pat-autosuggest", function () {
             `;
 
             const input = document.querySelector("input");
-            new pattern(input);
-            await utils.timeout(1); // wait a tick for async to settle.
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
 
             // Load batch 1 with batch size 4
             $(".select2-input").click();
@@ -700,8 +699,8 @@ describe("pat-autosuggest", function () {
                 `;
 
                 const input = document.querySelector("input");
-                const instance = new pattern(input);
-                await utils.timeout(1); // wait a tick for async to settle.
+                const instance = new Pattern(input);
+                await events.await_pattern_init(instance);
 
                 expect(instance.page_limit(1)).toBe(10);
                 expect(instance.page_limit(2)).toBe(2);
@@ -720,8 +719,8 @@ describe("pat-autosuggest", function () {
                 `;
 
                 const input = document.querySelector("input");
-                const instance = new pattern(input);
-                await utils.timeout(1); // wait a tick for async to settle.
+                const instance = new Pattern(input);
+                await events.await_pattern_init(instance);
 
                 expect(instance.page_limit(1)).toBe(4);
                 expect(instance.page_limit(2)).toBe(2);
@@ -739,13 +738,164 @@ describe("pat-autosuggest", function () {
                 `;
 
                 const input = document.querySelector("input");
-                const instance = new pattern(input);
-                await utils.timeout(1); // wait a tick for async to settle.
+                const instance = new Pattern(input);
+                await events.await_pattern_init(instance);
 
                 expect(instance.page_limit(1)).toBe(4);
                 expect(instance.page_limit(2)).toBe(0);
             });
 
+        });
+    });
+
+    describe("7 - Form reset", function () {
+        it("7.1 - Clears all auto-suggest inputs of a form on reset.", async function () {
+            document.body.innerHTML = `
+                <form>
+                    <input
+                        type="text"
+                        name="one"
+                        class="pat-autosuggest"
+                        value="apple"
+                        data-pat-autosuggest="words: apple, orange, pear" />
+                    <input
+                        type="text"
+                        name="two"
+                        class="pat-autosuggest"
+                        value="pear"
+                        data-pat-autosuggest="words: apple, orange, pear" />
+                </form>
+            `;
+            const form = document.querySelector("form");
+            const input_1 = document.querySelector("[name=one]");
+            const input_2 = document.querySelector("[name=two]");
+            const instance_1 = new Pattern(input_1);
+            const instance_2 = new Pattern(input_2);
+            await events.await_pattern_init(instance_1);
+            await events.await_pattern_init(instance_2);
+
+            expect(input_1.value).toBe("apple");
+            expect(input_2.value).toBe("pear");
+
+            form.dispatchEvent(new Event("reset"));
+
+            expect(input_1.value).toBe("");
+            expect(input_2.value).toBe("");
+        });
+    });
+
+    describe("8 - destroy", function () {
+        it("8.1 - Removes select2 and the event listeners on destroy.", async function () {
+            document.body.innerHTML = `
+                <form>
+                    <input
+                        type="text"
+                        class="pat-autosuggest"
+                        value="apple"
+                        data-pat-autosuggest="words: apple, orange, pear" />
+                </form>
+            `;
+            const form = document.querySelector("form");
+            const input = document.querySelector("input");
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
+
+            expect(input["pattern-autosuggest"]).toBe(instance);
+            expect(document.querySelectorAll(".select2-container").length).toBe(1);
+
+            const input_handler = jest.fn();
+            input.addEventListener("input", input_handler);
+
+            instance.destroy();
+
+            expect(instance.destroyed).toBe(true);
+            expect(input["pattern-autosuggest"]).toBe(undefined);
+            expect($(input).data("select2")).toBe(undefined);
+            expect(document.querySelectorAll(".select2-container").length).toBe(0);
+
+            // The jQuery change event is not re-dispatched as input event anymore.
+            $(input).trigger("change");
+            expect(input_handler).not.toHaveBeenCalled();
+
+            // The value is not cleared on form reset anymore.
+            form.dispatchEvent(new Event("reset"));
+            expect(input.value).toBe("apple");
+        });
+
+        it("8.2 - Is destroyed when the element is removed from the DOM.", async function () {
+            document.body.innerHTML = `
+                <div class="wrapper">
+                    <input
+                        type="text"
+                        class="pat-autosuggest"
+                        data-pat-autosuggest="words: apple, orange, pear" />
+                </div>
+            `;
+            const input = document.querySelector("input");
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
+
+            document.querySelector(".wrapper").remove();
+            await utils.timeout(1);
+
+            expect(instance.destroyed).toBe(true);
+            expect($(input).data("select2")).toBe(undefined);
+        });
+
+        it("8.3 - Stops listening to pat-depends updates on destroy.", async function () {
+            document.body.innerHTML = `
+                <div class="pat-depends">
+                    <input
+                        type="text"
+                        class="pat-autosuggest"
+                        data-pat-autosuggest="words: apple, orange, pear" />
+                </div>
+            `;
+            const depends = document.querySelector(".pat-depends");
+            const input = document.querySelector("input");
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
+
+            const spy_select2 = jest.spyOn($.fn, "select2");
+            $(depends).trigger("pat-update", { pattern: "depends", enabled: false });
+            expect(spy_select2).toHaveBeenCalledWith("disable", true);
+
+            instance.destroy();
+            spy_select2.mockClear();
+
+            $(depends).trigger("pat-update", { pattern: "depends", enabled: true });
+            expect(spy_select2).not.toHaveBeenCalled();
+        });
+
+        it("8.4 - Ignores a pending AJAX response after destroy.", async function () {
+            let pending_request;
+            $.fn.select2.ajaxDefaults.transport = jest.fn().mockImplementation((opts) => {
+                pending_request = opts;
+            });
+
+            document.body.innerHTML = `
+                <input
+                    type="text"
+                    class="pat-autosuggest"
+                    data-pat-autosuggest="
+                        ajax-url: http://test.org/test;
+                        ajax-timeout: 1;
+                    " />
+            `;
+            const input = document.querySelector("input");
+            const instance = new Pattern(input);
+            await events.await_pattern_init(instance);
+
+            $(".select2-input").click();
+            await utils.timeout(10); // wait for the debounced AJAX request.
+            expect(pending_request).toBeTruthy();
+
+            instance.destroy();
+
+            // The response arrives after destroy.
+            expect(() => {
+                pending_request.success([{ id: "1", text: "apple" }]);
+            }).not.toThrow();
         });
     });
 });

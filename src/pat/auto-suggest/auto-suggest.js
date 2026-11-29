@@ -1,10 +1,11 @@
 import "../../core/jquery-ext";
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import logging from "../../core/logging";
 import Parser from "../../core/parser";
 import dom from "../../core/dom";
 import events from "../../core/events";
+import registry from "../../core/registry";
 
 const log = logging.getLogger("autosuggest");
 
@@ -41,17 +42,24 @@ parser.addAlias("maximum-selection-size", "max-selection-size");
 parser.addAlias("data", "prefill-json");
 parser.addAlias("pre-fill", "prefill");
 
-export default Base.extend({
-    name: "autosuggest",
-    trigger: ".pat-autosuggest,.pat-auto-suggest",
+class Pattern extends BasePattern {
+    static name = "autosuggest";
+    static trigger = ".pat-autosuggest,.pat-auto-suggest";
+    static parser = parser;
+
+    $pat_depends = null;
+    select2_initialized = false;
 
     async init() {
+        this.$el = $(this.el);
+
         if (window.__patternslib_import_styles) {
             import("select2/select2.css");
         }
         await import("select2");
-
-        this.options = parser.parse(this.el, this.options);
+        if (this.destroyed) {
+            return;
+        }
 
         let config = {
             separator: this.options.valueSeparator,
@@ -99,13 +107,15 @@ export default Base.extend({
             config = this.create_input_config(config);
         }
         const $sel2 = this.$el.select2(config);
+        this.select2_initialized = true;
 
         dom.hide(this.el); // hide input, but keep active (e.g. for validation)
 
         // Handle case of pat-depends, where select2 might not be visible initially
         const pat_depends = this.el.closest(".pat-depends");
         if (pat_depends) {
-            $(pat_depends).on("pat-update", (e, data) => {
+            this.$pat_depends = $(pat_depends);
+            this.$pat_depends.on(`pat-update.${this.event_namespace}`, (e, data) => {
                 if (data?.pattern === "depends") {
                     if (data?.enabled === true) {
                         this.$el.select2("enable", true);
@@ -127,10 +137,10 @@ export default Base.extend({
                 this.el.dispatchEvent(events.focusout_event());
             }
         };
-        this.$el.on("select2-close", initiate_empty_check.bind(this));
-        this.$el.on("select2-blur", initiate_empty_check.bind(this));
+        this.$el.on(`select2-close.${this.event_namespace}`, initiate_empty_check);
+        this.$el.on(`select2-blur.${this.event_namespace}`, initiate_empty_check);
 
-        this.$el.on("change", () => {
+        this.$el.on(`change.${this.event_namespace}`, () => {
             // The jQuery "change" event isn't caught by normal JavaScript
             // event listeners, e.g. in pat-validation.
             // Let's re-trigger as input-event, so that pat-validation but also
@@ -139,13 +149,15 @@ export default Base.extend({
         });
 
         // Clear values on reset.
-        events.add_event_listener(
-            this.el.closest("form"),
-            "reset",
-            "pat-auto-suggest--reset",
-            () => this.$el.select2("val", "")
+        this.add_event_listener(this.el.closest("form"), "reset", "clear-on-reset", () =>
+            this.$el.select2("val", ""),
         );
-    },
+    }
+
+    get event_namespace() {
+        // Instance specific jQuery event namespace.
+        return `pat-autosuggest-${this.uuid}`;
+    }
 
     create_input_config(config) {
         let words = [];
@@ -311,7 +323,7 @@ export default Base.extend({
             );
         }
         return config;
-    },
+    }
 
     page_limit(page) {
         /* Return the page limit based on the current page.
@@ -331,10 +343,26 @@ export default Base.extend({
         const batch_size = this.options.ajax["batch-size"] || 0;
 
         return page === 1 ? initial_size : batch_size;
-    },
+    }
 
-    destroy($el) {
-        $el.off(".pat-autosuggest");
-        $el.select2("destroy");
-    },
-});
+    destroy() {
+        this.$el?.off(`.${this.event_namespace}`);
+        this.$pat_depends?.off(`.${this.event_namespace}`);
+        if (this.select2_initialized) {
+            const select2 = this.$el.data("select2");
+            if (select2) {
+                // Select2 does not cancel pending (debounced AJAX) search
+                // requests on destroy and would fail on its removed DOM when
+                // the response arrives. Let it ignore any pending response.
+                select2.queryCount++;
+            }
+            this.$el.select2("destroy");
+            this.select2_initialized = false;
+        }
+        super.destroy();
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
