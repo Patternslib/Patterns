@@ -1,4 +1,4 @@
-import pattern, { parser } from "./scroll-box";
+import Pattern, { parser } from "./scroll-box";
 import utils from "../../core/utils";
 import events from "../../core/events";
 
@@ -27,8 +27,9 @@ describe("pat-scroll-box", function () {
         Object.defineProperty(el, "scrollHeight", { value: 300, writable: false });
         Object.defineProperty(el, "scrollTop", { value: 0, writable: true });
 
-        new pattern(el);
-        await utils.timeout(1);
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
+        expect(el["pattern-scroll-box"]).toBe(instance);
 
         el.scrollTop = 0;
         el.dispatchEvent(events.scroll_event());
@@ -126,5 +127,54 @@ describe("pat-scroll-box", function () {
         // Now gone
         await utils.timeout(custom_timeout + 1);
         expect(el.classList).not.toContain("scrolling-down");
+    });
+
+    it("Uses the window as scroll container for the body", async function () {
+        document.body.classList.add("pat-scroll-box");
+        const instance = new Pattern(document.body);
+        await events.await_pattern_init(instance);
+
+        expect(instance.scroll_listener).toBe(window);
+        expect(document.body.classList).toContain("scroll-position-top");
+
+        instance.destroy();
+        document.body.className = "";
+    });
+
+    it("Stops updating the scroll classes after destroy", async function () {
+        document.body.innerHTML = `
+          <div class="wrapper"><div id="el1" style="overflow: scroll"></div></div>
+        `;
+        const el = document.querySelector("#el1");
+
+        // mocks
+        Object.defineProperty(el, "clientHeight", { value: 100, writable: false });
+        Object.defineProperty(el, "scrollHeight", { value: 300, writable: false });
+        Object.defineProperty(el, "scrollTop", { value: 0, writable: true });
+
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
+
+        el.scrollTop = 100;
+        el.dispatchEvent(events.scroll_event());
+        await utils.animation_frame();
+        expect(el.classList).toContain("scrolling-down");
+
+        // Destroy while the scroll stop timeout is pending.
+        document.querySelector(".wrapper").remove();
+        await utils.timeout(1); // wait for the automatic destroy.
+        expect(instance.destroyed).toBe(true);
+        expect(el["pattern-scroll-box"]).toBeUndefined();
+
+        // The pending scroll stop timeout was cleared.
+        await utils.timeout(custom_timeout + 1);
+        expect(el.classList).toContain("scrolling-down");
+
+        // The scroll listener was removed.
+        el.scrollTop = 50;
+        el.dispatchEvent(events.scroll_event());
+        await utils.animation_frame();
+        expect(el.classList).not.toContain("scroll-up");
+        expect(el.classList).toContain("scroll-down");
     });
 });
