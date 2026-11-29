@@ -1,4 +1,5 @@
-import pattern from "./masonry";
+import $ from "jquery";
+import Pattern from "./masonry";
 import events from "../../core/events";
 import utils from "../../core/utils";
 import { jest } from "@jest/globals";
@@ -24,7 +25,7 @@ describe("pat-masonry", function () {
         const el = document.querySelector(".pat-masonry");
         expect(el.classList.contains("masonry-ready")).toBe(false);
 
-        const instance = pattern.init(el);
+        const instance = new Pattern(el);
         await events.await_pattern_init(instance);
 
         expect(el.classList.contains("masonry-ready")).toBe(true);
@@ -40,7 +41,7 @@ describe("pat-masonry", function () {
         const el = document.querySelector(".pat-masonry");
         const [img1, img2] = el.querySelectorAll("img");
 
-        const instance = pattern.init(el);
+        const instance = new Pattern(el);
         await events.await_pattern_init(instance);
         const spy_quicklayout = jest.spyOn(instance, "quicklayout");
         const spy_layout = jest.spyOn(instance, "layout");
@@ -79,7 +80,7 @@ describe("pat-masonry", function () {
         `;
         const el = document.querySelector(".pat-masonry");
 
-        const instance = pattern.init(el);
+        const instance = new Pattern(el);
         await events.await_pattern_init(instance);
         await utils.timeout(1); // wait a tick for async to settle.
         const spy_quicklayout = jest.spyOn(instance, "quicklayout");
@@ -99,7 +100,7 @@ describe("pat-masonry", function () {
         `;
         const el = document.querySelector(".pat-masonry");
 
-        const instance = pattern.init(el);
+        const instance = new Pattern(el);
         await events.await_pattern_init(instance);
 
         expect(el.classList.contains("masonry-ready")).toBe(true);
@@ -113,7 +114,7 @@ describe("pat-masonry", function () {
         `;
         const el = document.querySelector(".pat-masonry");
 
-        const instance = pattern.init(el);
+        const instance = new Pattern(el);
         await events.await_pattern_init(instance);
 
         instance.layout();
@@ -121,5 +122,72 @@ describe("pat-masonry", function () {
         instance.layout();
 
         expect(instance.msnry._events?.layoutComplete?.length || 0).toBe(0);
+    });
+
+    it("Calls quicklayout on nested masonry patterns", async function () {
+        document.body.innerHTML = `
+            <div class="pat-masonry outer" data-pat-masonry="transition-duration: 0">
+                <div class="item">
+                    <div class="pat-masonry inner" data-pat-masonry="transition-duration: 0">
+                        <div class="item"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+        const inner_el = document.querySelector(".inner");
+        const outer_el = document.querySelector(".outer");
+
+        const inner = new Pattern(inner_el);
+        await events.await_pattern_init(inner);
+        const outer = new Pattern(outer_el);
+        await events.await_pattern_init(outer);
+
+        expect(inner_el["pattern-masonry"]).toBe(inner);
+        const spy_inner_quicklayout = jest.spyOn(inner, "quicklayout");
+        outer.quicklayout();
+        expect(spy_inner_quicklayout).toHaveBeenCalledTimes(1);
+    });
+
+    it("Cleans up when destroyed", async function () {
+        document.body.innerHTML = `
+            <div class="pat-masonry" data-pat-masonry="transition-duration: 0">
+                <div class="item"><img src="a.png" /></div>
+            </div>
+        `;
+        const el = document.querySelector(".pat-masonry");
+        const img = el.querySelector("img");
+
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
+
+        const msnry = instance.msnry;
+        const spy_msnry_destroy = jest.spyOn(msnry, "destroy");
+        const spy_disconnect = jest.spyOn(instance.observer, "disconnect");
+        const spy_quicklayout = jest.spyOn(instance, "quicklayout");
+        const spy_layout = jest.spyOn(instance, "layout");
+        const spy_update = jest.spyOn(instance, "update");
+
+        el.remove();
+        await utils.timeout(1); // wait for the automatic destroy.
+
+        expect(instance.destroyed).toBe(true);
+        expect(el["pattern-masonry"]).toBeUndefined();
+        expect(spy_msnry_destroy).toHaveBeenCalledTimes(1);
+        expect(spy_disconnect).toHaveBeenCalledTimes(1);
+        expect(instance.msnry).toBe(null);
+
+        // No more re-layouts on media load.
+        set_complete(img);
+        img.dispatchEvent(new Event("load"));
+        await utils.timeout(1);
+        expect(spy_quicklayout).not.toHaveBeenCalled();
+        expect(spy_layout).not.toHaveBeenCalled();
+
+        // No more updates on injection or pat-update events.
+        $(el).trigger("patterns-injected");
+        $(el).trigger("pat-update");
+        await utils.timeout(250);
+        expect(spy_update).not.toHaveBeenCalled();
+        expect(spy_quicklayout).not.toHaveBeenCalled();
     });
 });
