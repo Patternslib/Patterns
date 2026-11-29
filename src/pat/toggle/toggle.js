@@ -144,8 +144,7 @@ class Pattern extends BasePattern {
         // (e.g. custom events) are still handled.
         this.$el
             .off(".toggle")
-            .on(`${event_name || "click"}.toggle`, () => this.click_debouncer())
-            .on("keypress.toggle", this._onKeyPress.bind(this));
+            .on(`${event_name || "click"}.toggle`, () => this.click_debouncer());
     }
 
     destroy() {
@@ -226,13 +225,6 @@ class Pattern extends BasePattern {
             if (option.value_storage) {
                 option.value_storage.set(next_state);
             }
-        }
-    }
-
-    _onKeyPress(event) {
-        const keycode = event.keyCode ? event.keyCode : event.which;
-        if (keycode === "13") {
-            this.$el.trigger("click");
         }
     }
 }
