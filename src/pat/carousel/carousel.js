@@ -4,13 +4,11 @@
  * Copyright 2017 Syslab.com GmbH Alexander Pilz
  */
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import dom from "../../core/dom";
-import logging from "../../core/logging";
 import Parser from "../../core/parser";
+import registry from "../../core/registry";
 import utils from "../../core/utils";
-
-const log = logging.getLogger("pat.carousel");
 
 export const parser = new Parser("carousel");
 parser.addArgument("auto-play", false);
@@ -24,17 +22,23 @@ parser.addArgument("dots", "show");
 parser.addArgument("append-dots", "");
 parser.addArgument("infinite", false);
 
-export default Base.extend({
-    name: "carousel",
-    trigger: ".pat-carousel",
+class Pattern extends BasePattern {
+    static name = "carousel";
+    static trigger = ".pat-carousel";
+    static parser = parser;
+
+    abort_controller = null;
+    panel_links = [];
 
     async init() {
         if (window.__patternslib_import_styles) {
             import("slick-carousel/slick/slick.scss");
         }
         await import("slick-carousel");
+        if (this.destroyed) {
+            return;
+        }
 
-        this.options = parser.parse(this.el, this.options);
         this.settings = {
             autoplay: this.options.auto.play,
             autoplaySpeed: this.options.auto["play-speed"],
@@ -56,88 +60,86 @@ export default Base.extend({
         // within has been loaded. This also catches elements which are added
         // later.
         const update = utils.debounce(() => {
-            if (this.el.classList.contains("slick-initialized")) {
+            if (!this.destroyed && this.el.classList.contains("slick-initialized")) {
                 $(this.el).slick("setPosition");
             }
         }, 100);
-        dom.on_media_loaded(this.el, update);
-    },
+        this.abort_controller = new AbortController();
+        dom.on_media_loaded(this.el, update, { signal: this.abort_controller.signal });
+    }
+
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        this.abort_controller?.abort();
+        if (this.el.classList.contains("slick-initialized")) {
+            // Remove slick's window event listeners and timers.
+            $(this.el).slick("unslick");
+        }
+        $(this.el).off(`.${this.event_namespace}`);
+        super.destroy();
+    }
 
     setup() {
-        const $carousel = $(this.el).slick(this.settings);
-        let $panel_links = $();
+        // Lazy loading: Slick loads images with a ``data-lazy`` attribute
+        // when their slide is about to be shown.
+        for (const img of this.el.querySelectorAll("img[data-src]")) {
+            if (!img.hasAttribute("data-lazy")) {
+                img.setAttribute("data-lazy", img.getAttribute("data-src"));
+                img.removeAttribute("data-src");
+            }
+        }
 
-        $carousel
-            .children()
-            .each((index, obj) => {
-                if (!obj.id) {
+        // Get the panel ids before initializing slick, which might replace
+        // them with its own ids.
+        const panel_ids = [...this.el.children].map((panel) => panel.id);
+
+        const $carousel = $(this.el);
+        $carousel.slick(this.settings);
+
+        // Links pointing to a panel make the carousel jump to that panel.
+        this.panel_links = [];
+        panel_ids.forEach((id, index) => {
+            if (!id) {
+                return;
+            }
+            const links = document.querySelectorAll(`a[href="#${CSS.escape(id)}"]`);
+            for (const link of links) {
+                this.add_event_listener(link, "click", "panel-link", (event) => {
+                    event.preventDefault();
+                    $carousel.slick("slickGoTo", index);
+                });
+                this.panel_links.push({ link: link, index: index });
+            }
+        });
+        this.update_panel_links($carousel.slick("slickCurrentSlide"));
+
+        // Slick triggers its events via jQuery.
+        $carousel.on(
+            `afterChange.${this.event_namespace}`,
+            (event, slick, current_index) => {
+                if (slick.$slider[0] !== this.el) {
+                    // Event from a nested carousel.
                     return;
                 }
-                var $links = $("a[href=#" + obj.id + "]");
-                // TODO: fix this.
-                // eslint-disable-next-line no-undef
-                if (index === control.currentPage) {
-                    $links.addClass("current");
-                } else {
-                    $links.removeClass("current");
-                }
-                $links.on(
-                    "click.pat-carousel",
-                    null,
-                    // TODO: fix this.
-                    // eslint-disable-next-line no-undef
-                    { control: control, index: index },
-                    this.onPanelLinkClick.bind(this)
-                );
-                $panel_links = $panel_links.add($links);
-            })
-            .end()
-            .on(
-                "slide_complete.pat-carousel",
-                null,
-                $panel_links,
-                this.onSlideComplete.bind(this)
-            );
-    },
+                this.update_panel_links(current_index);
+            },
+        );
+    }
 
-    _loadPanelImages(slider, page) {
-        let $img;
-        log.info("Loading lazy images on panel " + page);
-        slider.$items
-            .eq(page)
-            .find("img")
-            .addBack()
-            .filter("[data-src]")
-            .each((idx, img) => {
-                $img = $(img);
-                this.src = $img.attr("data-src");
-                $img.removeAttr("data-src");
-            });
-    },
+    get event_namespace() {
+        return `pat-carousel--${this.uuid}`;
+    }
 
-    onPanelLinkClick: function (event) {
-        event.data.control.gotoPage(event.data.index, false);
-        event.preventDefault();
-    },
+    update_panel_links(current_index) {
+        // Mark the links pointing to the current panel.
+        for (const { link, index } of this.panel_links) {
+            link.classList.toggle("current", index === current_index);
+        }
+    }
+}
 
-    onInitialized: function (event, slider) {
-        this._loadPanelImages(slider, slider.options.startPanel);
-        this._loadPanelImages(slider, slider.options.startPanel + 1);
-        this._loadPanelImages(slider, 0);
-        this._loadPanelImages(slider, slider.pages + 1);
-    },
-
-    onSlideInit: function (event, slider) {
-        this._loadPanelImages(slider, slider.targetPage);
-    },
-
-    onSlideComplete: function (event, slider) {
-        var $panel_links = event.data;
-        $panel_links.removeClass("current");
-        if (slider.$targetPage[0].id)
-            $panel_links
-                .filter("[href=#" + slider.$targetPage[0].id + "]")
-                .addClass("current");
-        this._loadPanelImages(slider, slider.targetPage + 1);
-    },
-});
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
