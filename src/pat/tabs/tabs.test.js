@@ -1,7 +1,24 @@
-import pattern, { DEBOUNCE_TIMEOUT } from "./tabs";
+import $ from "jquery";
+import Pattern, { DEBOUNCE_TIMEOUT } from "./tabs";
+import events from "../../core/events";
 import utils from "../../core/utils";
 
 describe("pat-tabs", function () {
+    const OriginalResizeObserver = global.ResizeObserver;
+
+    beforeAll(function () {
+        // The ResizeObserver mock from @patternslib/dev has no disconnect method.
+        global.ResizeObserver = class {
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        };
+    });
+
+    afterAll(function () {
+        global.ResizeObserver = OriginalResizeObserver;
+    });
+
     afterEach(function () {
         jest.restoreAllMocks();
         document.body.innerHTML = "";
@@ -28,7 +45,8 @@ describe("pat-tabs", function () {
         jest.spyOn(tabs[3], "getBoundingClientRect").mockImplementation(() => { return { x: 100, width: 40 }; }); // prettier-ignore
 
         expect(nav.classList.contains("tabs-ready")).toBeFalsy();
-        pattern.init(nav);
+        const instance = new Pattern(nav);
+        await events.await_pattern_init(instance);
         await utils.timeout(DEBOUNCE_TIMEOUT);
 
         expect(nav.querySelector(".extra-tabs")).toBeTruthy();
@@ -69,7 +87,8 @@ describe("pat-tabs", function () {
         jest.spyOn(tabs[3], "getBoundingClientRect").mockImplementation(() => { return { x: 400, width: 40 }; }); // prettier-ignore
 
         expect(nav.classList.contains("tabs-ready")).toBeFalsy();
-        pattern.init(nav);
+        const instance = new Pattern(nav);
+        await events.await_pattern_init(instance);
         await utils.timeout(DEBOUNCE_TIMEOUT);
 
         expect(nav.querySelector(".extra-tabs")).toBeTruthy();
@@ -108,7 +127,8 @@ describe("pat-tabs", function () {
         jest.spyOn(tabs[3], "getBoundingClientRect").mockImplementation(() => { return { x: 400, width: 40 }; }); // prettier-ignore
 
         expect(nav.classList.contains("tabs-ready")).toBeFalsy();
-        pattern.init(nav);
+        const instance = new Pattern(nav);
+        await events.await_pattern_init(instance);
         await utils.timeout(DEBOUNCE_TIMEOUT);
 
         expect(nav.querySelector(".extra-tabs")).toBeFalsy();
@@ -137,7 +157,8 @@ describe("pat-tabs", function () {
         jest.spyOn(tabs[3], "getBoundingClientRect").mockImplementation(() => { return { x: 100, width: 40 }; }); // prettier-ignore
 
         expect(nav.classList.contains("tabs-ready")).toBeFalsy();
-        pattern.init(nav);
+        const instance = new Pattern(nav);
+        await events.await_pattern_init(instance);
         await utils.timeout(DEBOUNCE_TIMEOUT);
 
         expect(nav.querySelector(".extra-tabs")).toBeTruthy();
@@ -176,7 +197,8 @@ describe("pat-tabs", function () {
         jest.spyOn(tabs[0], "getBoundingClientRect").mockImplementation(() => { return { x: 100, width: 40 }; }); // prettier-ignore
         jest.spyOn(tabs[1], "getBoundingClientRect").mockImplementation(() => { return { x: 100, width: 40 }; }); // prettier-ignore
 
-        pattern.init(nav);
+        const instance = new Pattern(nav);
+        await events.await_pattern_init(instance);
         await utils.timeout(DEBOUNCE_TIMEOUT);
 
         const extra_tabs = nav.querySelector(".extra-tabs");
@@ -209,7 +231,8 @@ describe("pat-tabs", function () {
         jest.spyOn(tabs[0], "getBoundingClientRect").mockImplementation(() => { return { x: 100, width: 40 }; }); // prettier-ignore
         jest.spyOn(tabs[1], "getBoundingClientRect").mockImplementation(() => { return { x: 200, width: 40 }; }); // prettier-ignore
 
-        pattern.init(nav);
+        const instance = new Pattern(nav);
+        await events.await_pattern_init(instance);
         await utils.timeout(DEBOUNCE_TIMEOUT);
 
         const extra_tabs = nav.querySelector(".extra-tabs");
@@ -222,7 +245,8 @@ describe("pat-tabs", function () {
         document.body.innerHTML = `<nav class="pat-tabs"></nav>`;
         const nav = document.querySelector(".pat-tabs");
 
-        const pat = pattern.init(nav);
+        const pat = new Pattern(nav);
+        await events.await_pattern_init(pat);
         const spy_adjust_tabs = jest
             .spyOn(pat, "adjust_tabs")
             .mockImplementation(() => {});
@@ -259,7 +283,8 @@ describe("pat-tabs", function () {
         jest.spyOn(tabs[3], "getBoundingClientRect").mockImplementation(() => { return { x: 100, width: 40 }; }); // prettier-ignore
 
         expect(nav.classList.contains("tabs-ready")).toBeFalsy();
-        const pat = pattern.init(nav);
+        const pat = new Pattern(nav);
+        await events.await_pattern_init(pat);
         const spy_get_dimensions = jest.spyOn(pat, "_get_dimensions");
 
         await utils.timeout(DEBOUNCE_TIMEOUT);
@@ -306,7 +331,8 @@ describe("pat-tabs", function () {
         jest.spyOn(tabs[3], "getBoundingClientRect").mockImplementation(() => { return { x: 100, width: 200 }; }); // prettier-ignore
 
         expect(nav.classList.contains("tabs-ready")).toBeFalsy();
-        const pat = pattern.init(nav);
+        const pat = new Pattern(nav);
+        await events.await_pattern_init(pat);
         await utils.timeout(DEBOUNCE_TIMEOUT);
 
         // make .extra-tabs wider than available space, which result in an infinite loop in a previous version of this code.
@@ -327,8 +353,8 @@ describe("pat-tabs", function () {
 
         let thrown = false;
         try {
-            pattern.init(el.querySelector("div"));
-            await utils.timeout(1);
+            const instance = new Pattern(el.querySelector("div"));
+            await events.await_pattern_init(instance);
             document.body.dispatchEvent(new Event("pat-update"));
             await utils.timeout(1);
         } catch (e) {
@@ -339,5 +365,82 @@ describe("pat-tabs", function () {
             }
         }
         expect(thrown).toBe(false);
+    });
+
+    describe("11 - Destroy", () => {
+        it("11.1 - Reacts on pat-update events until destroyed.", async () => {
+            document.body.innerHTML = `<nav class="pat-tabs"></nav>`;
+            const nav = document.querySelector(".pat-tabs");
+
+            const instance = new Pattern(nav);
+            await events.await_pattern_init(instance);
+            await utils.timeout(DEBOUNCE_TIMEOUT);
+
+            const spy_adjust_tabs = jest.spyOn(instance, "adjust_tabs");
+
+            $(document.body).trigger("pat-update", { pattern: "switch" });
+            await utils.timeout(DEBOUNCE_TIMEOUT);
+            expect(spy_adjust_tabs).toHaveBeenCalledTimes(1);
+
+            // Not allowed pattern.
+            $(document.body).trigger("pat-update", { pattern: "toggle" });
+            await utils.timeout(DEBOUNCE_TIMEOUT);
+            expect(spy_adjust_tabs).toHaveBeenCalledTimes(1);
+
+            instance.destroy();
+            expect(nav["pattern-tabs"]).toBeUndefined();
+
+            $(document.body).trigger("pat-update", { pattern: "switch" });
+            await utils.timeout(DEBOUNCE_TIMEOUT);
+            expect(spy_adjust_tabs).toHaveBeenCalledTimes(1);
+        });
+
+        it("11.2 - Does not remove the pat-update handlers of other instances.", async () => {
+            document.body.innerHTML = `
+                <div><nav class="pat-tabs tabs1"></nav></div>
+                <div><nav class="pat-tabs tabs2"></nav></div>
+            `;
+            const instance1 = new Pattern(document.querySelector(".tabs1"));
+            const instance2 = new Pattern(document.querySelector(".tabs2"));
+            await events.await_pattern_init(instance1);
+            await events.await_pattern_init(instance2);
+            await utils.timeout(DEBOUNCE_TIMEOUT);
+
+            const spy_adjust_tabs_2 = jest.spyOn(instance2, "adjust_tabs");
+            instance1.destroy();
+
+            $(document.body).trigger("pat-update", { pattern: "switch" });
+            await utils.timeout(DEBOUNCE_TIMEOUT);
+            expect(spy_adjust_tabs_2).toHaveBeenCalledTimes(1);
+        });
+
+        it("11.3 - Disconnects the ResizeObserver.", async () => {
+            document.body.innerHTML = `<nav class="pat-tabs"></nav>`;
+            const nav = document.querySelector(".pat-tabs");
+
+            const instance = new Pattern(nav);
+            await events.await_pattern_init(instance);
+            const spy_disconnect = jest.spyOn(instance.resize_observer, "disconnect");
+
+            nav.remove();
+            await utils.timeout(1);
+
+            expect(instance.destroyed).toBe(true);
+            expect(spy_disconnect).toHaveBeenCalled();
+        });
+
+        it("11.4 - Does not adjust the tabs after being destroyed.", async () => {
+            document.body.innerHTML = `<nav class="pat-tabs"></nav>`;
+            const nav = document.querySelector(".pat-tabs");
+
+            const instance = new Pattern(nav);
+            const spy_adjust_tabs = jest.spyOn(instance, "adjust_tabs");
+            await events.await_pattern_init(instance);
+
+            // The initial adjustment is debounced and not yet run.
+            instance.destroy();
+            await utils.timeout(DEBOUNCE_TIMEOUT);
+            expect(spy_adjust_tabs).not.toHaveBeenCalled();
+        });
     });
 });
