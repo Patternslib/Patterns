@@ -1,5 +1,5 @@
 import $ from "jquery";
-import autosubmit from "../auto-submit/auto-submit";
+import autosubmit from "../auto-submit/auto-submit--implementation";
 import { BasePattern } from "../../core/basepattern";
 import events, { event_listener_map } from "../../core/events";
 import lifecycle from "../../core/lifecycle";

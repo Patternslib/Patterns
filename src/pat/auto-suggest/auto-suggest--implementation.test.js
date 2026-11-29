@@ -456,7 +456,7 @@ describe("pat-autosuggest", function () {
                 </form>
             `;
 
-            const pattern_autosubmit = (await import("../auto-submit/auto-submit")).default; // prettier-ignore
+            const pattern_autosubmit = (await import("../auto-submit/auto-submit--implementation")).default; // prettier-ignore
             const input = document.querySelector("input");
 
             let submit_dispatched = false;

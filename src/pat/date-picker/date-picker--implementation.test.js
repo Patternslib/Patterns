@@ -1,7 +1,7 @@
 import $ from "jquery";
 import events from "../../core/events";
 import Pattern, { storage } from "./date-picker--implementation";
-import pattern_auto_submit from "../auto-submit/auto-submit";
+import pattern_auto_submit from "../auto-submit/auto-submit--implementation";
 import utils from "../../core/utils";
 import { jest } from "@jest/globals";
 
