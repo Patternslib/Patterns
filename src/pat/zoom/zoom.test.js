@@ -1,48 +1,88 @@
-import pattern from "./zoom";
-import $ from "jquery";
+import Pattern from "./zoom";
+import events from "../../core/events";
+import utils from "../../core/utils";
 
 describe("pat-zoom", function () {
-    beforeEach(function () {
-        $("<div/>", { id: "lab" }).appendTo(document.body);
-    });
-
     afterEach(function () {
-        $("#lab").remove();
+        document.body.innerHTML = "";
     });
 
     describe("init", function () {
-        it("Create default range input", function () {
-            $("#lab").append("<div id=block/>");
-            var $block = $("#lab div");
-            pattern.init($block);
-            var $range = $block.prev();
-            expect($range.length).toBe(1);
-            expect($range[0].min).toBe("0");
-            expect($range[0].max).toBe("2");
-            expect($range[0].value).toBe("1");
+        it("Create default range input", async function () {
+            document.body.innerHTML = `<div class="pat-zoom"></div>`;
+            const el = document.querySelector(".pat-zoom");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            expect(el["pattern-zoom"]).toBe(instance);
+            const range = el.previousElementSibling;
+            expect(range).toBe(instance.slider);
+            expect(range.type).toBe("range");
+            expect(range.step).toBe("any");
+            expect(range.min).toBe("0");
+            expect(range.max).toBe("2");
+            expect(range.value).toBe("1");
         });
 
-        it("Tweak ranges", function () {
-            $("#lab").append("<div id=block/>");
-            var $block = $("#lab div");
-            pattern.init($block, { min: 0.5, max: 5 });
-            var $range = $block.prev();
-            expect($range[0].min).toBe("0.5");
-            expect($range[0].max).toBe("5");
-            expect($range[0].value).toBe("1");
+        it("Tweak ranges via options", async function () {
+            document.body.innerHTML = `<div class="pat-zoom"></div>`;
+            const el = document.querySelector(".pat-zoom");
+            const instance = new Pattern(el, { min: 0.5, max: 5 });
+            await events.await_pattern_init(instance);
+
+            const range = el.previousElementSibling;
+            expect(range.min).toBe("0.5");
+            expect(range.max).toBe("5");
+            expect(range.value).toBe("1");
+        });
+
+        it("Tweak ranges via data attributes", async function () {
+            document.body.innerHTML = `
+                <div class="pat-zoom" data-pat-zoom="min: 1; max: 3"></div>
+            `;
+            const el = document.querySelector(".pat-zoom");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            const range = el.previousElementSibling;
+            expect(range.min).toBe("1");
+            expect(range.max).toBe("3");
         });
     });
 
     describe("Integration tests", function () {
-        it("Zoom in", function () {
-            $("#lab").append("<div id=block/>");
-            var $block = $("#lab div");
-            pattern.init($block);
-            var $range = $block.prev();
-            $range.val("1.5");
-            $range.trigger("change");
-            // Fairly lax test so it passes in different browsers.
-            expect($block.css("zoom")).toBe("1.5");
+        it("Zoom in on change and input events", async function () {
+            document.body.innerHTML = `<div class="pat-zoom"></div>`;
+            const el = document.querySelector(".pat-zoom");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            const range = el.previousElementSibling;
+            range.value = "1.5";
+            range.dispatchEvent(new Event("change"));
+            expect(el.style.zoom).toBe("1.5");
+
+            range.value = "1.75";
+            range.dispatchEvent(new Event("input"));
+            expect(el.style.zoom).toBe("1.75");
+        });
+
+        it("Does not zoom anymore after destroy", async function () {
+            document.body.innerHTML = `<div class="wrapper"><div class="pat-zoom"></div></div>`;
+            const el = document.querySelector(".pat-zoom");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            const range = instance.slider;
+            el.remove();
+            await utils.timeout(1); // wait for the automatic destroy.
+
+            expect(instance.destroyed).toBe(true);
+            expect(el["pattern-zoom"]).toBeUndefined();
+
+            range.value = "1.5";
+            range.dispatchEvent(new Event("input"));
+            expect(el.style.zoom).not.toBe("1.5");
         });
     });
 });
