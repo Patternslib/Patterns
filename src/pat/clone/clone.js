@@ -2,7 +2,7 @@
 import $ from "jquery";
 import Parser from "../../core/parser";
 import registry from "../../core/registry";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import logging from "../../core/logging";
 import dom from "../../core/dom";
 import utils from "../../core/utils";
@@ -23,12 +23,13 @@ parser.addArgument(
 parser.addArgument("clone-element", ".clone");
 parser.addAlias("remove-behavior", "remove-behaviour");
 
-export default Base.extend({
-    name: "clone",
-    trigger: ".pat-clone",
+class Pattern extends BasePattern {
+    static name = "clone";
+    static trigger = ".pat-clone";
+    static parser = parser;
 
     init() {
-        this.options = parser.parse(this.el, this.options);
+        this.$el = $(this.el);
         if (this.options.template.lastIndexOf(":", 0) === 0) {
             this.template = $(this.options.template, this.el)[0];
         } else {
@@ -42,7 +43,12 @@ export default Base.extend({
         for (const clone of clones) {
             this.bind_remove(clone);
         }
-    },
+    }
+
+    get clone_triggers() {
+        // All clone triggers in the document.
+        return document.querySelectorAll(this.options.triggerElement);
+    }
 
     clone() {
         if (this.num_clones >= this.options.max) {
@@ -98,7 +104,7 @@ export default Base.extend({
                 dom.hide(el_);
             }
         }
-    },
+    }
 
     incrementValues(idx, el) {
         const $el = $(el);
@@ -121,7 +127,7 @@ export default Base.extend({
         } else if (el.data.length) {
             el.data = el.data.replace("#{1}", this.num_clones);
         }
-    },
+    }
 
     bind_trigger(triggers) {
         // Bind clone trigger
@@ -130,10 +136,13 @@ export default Base.extend({
                 node,
                 this.options.triggerElement
             )) {
-                trigger.addEventListener("click", () => this.clone());
+                // The triggers can be anywhere in the document. Register the
+                // event listeners instance scoped so that they are removed
+                // when the pattern is destroyed.
+                this.add_event_listener(trigger, "click", "clone", () => this.clone());
             }
         }
-    },
+    }
 
     bind_remove(clone) {
         for (const node of utils.ensureArray(clone)) {
@@ -141,7 +150,7 @@ export default Base.extend({
                 node,
                 this.options.remove.element
             )) {
-                remove_button.addEventListener("click", () => {
+                this.add_event_listener(remove_button, "click", "remove", () => {
                     if (this.options.remove.behaviour === "confirm") {
                         if (window.confirm(this.options.remove.confirmation) === true) {
                             this.remove(clone);
@@ -152,10 +161,17 @@ export default Base.extend({
                 });
             }
         }
-    },
+    }
 
     remove(clone) {
         for (const node of utils.ensureArray(clone)) {
+            // Remove the event listeners within the removed clone.
+            for (const it of dom.querySelectorAllAndMe(
+                node,
+                `${this.options.triggerElement}, ${this.options.remove.element}`
+            )) {
+                this.remove_event_listener(it);
+            }
             node.remove();
             this.$el.trigger("pat-update", {
                 pattern: "clone",
@@ -169,5 +185,9 @@ export default Base.extend({
                 dom.show(el_);
             }
         }
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
