@@ -1,4 +1,4 @@
-import pattern from "./datetime-picker";
+import Pattern from "./datetime-picker";
 import { storage } from "../date-picker/date-picker";
 import i18n from "../date-picker/i18n.json";
 import events from "../../core/events";
@@ -8,7 +8,7 @@ import { jest } from "@jest/globals";
 describe("pat-datetime-picker", function () {
     afterEach(function () {
         for (const input of document.querySelectorAll(".pat-datetime-picker__date")) {
-            input["pattern-date-picker"]?.pikaday?.destroy();
+            input["pattern-date-picker"]?.destroy();
         }
         document.body.replaceChildren();
         storage.remove("/datetime-i18n.json");
@@ -24,8 +24,8 @@ describe("pat-datetime-picker", function () {
                 type="datetime-local"
                 class="pat-datetime-picker"/>
         `;
-        pattern.init(document.querySelector("input"));
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(document.querySelector("input"));
+        await events.await_pattern_init(instance);
         document.querySelector("input[type=text]").click();
 
         const date = new Date();
@@ -66,8 +66,8 @@ describe("pat-datetime-picker", function () {
                 class="pat-datetime-picker"
                 data-pat-datetime-picker="first-day: 1" />
         `;
-        pattern.init(document.querySelector("input"));
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(document.querySelector("input"));
+        await events.await_pattern_init(instance);
         document.querySelector("input[type=text]").click();
 
         expect(
@@ -85,8 +85,8 @@ describe("pat-datetime-picker", function () {
                 class="pat-datetime-picker"
                 value="1900-01-01T00:00"/>
         `;
-        pattern.init(document.querySelector("input"));
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(document.querySelector("input"));
+        await events.await_pattern_init(instance);
         document.querySelector("input[type=text]").click();
 
         expect(
@@ -118,8 +118,8 @@ describe("pat-datetime-picker", function () {
                 class="pat-datetime-picker"
                 data-pat-datetime-picker="week-numbers: show;" value="2017-09-18T23:42"/>
         `;
-        pattern.init(document.querySelector("input"));
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(document.querySelector("input"));
+        await events.await_pattern_init(instance);
         document.querySelector("input[type=text]").click();
 
         expect(document.querySelectorAll(".pika-lendar .pika-week")[0].textContent).toBe(
@@ -138,8 +138,8 @@ describe("pat-datetime-picker", function () {
             <input type="datetime-local"/>
         `;
 
-        pattern.init(document.querySelector("input"));
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(document.querySelector("input"));
+        await events.await_pattern_init(instance);
 
         expect(document.querySelector("input[type=text]").value).toBe("");
         expect(document.querySelector("input[type=time]").value).toBe("");
@@ -162,7 +162,8 @@ describe("pat-datetime-picker", function () {
         document.body.innerHTML =
             '<input type="datetime-local" class="pat-datetime-picker">';
         const input = document.querySelector("input");
-        await events.await_pattern_init(pattern.init(input));
+        const instance = new Pattern(input);
+        await events.await_pattern_init(instance);
 
         expect(input.style.display).toBe("");
         expect(document.querySelector(".pat-datetime-picker__wrapper")).toBeNull();
@@ -179,7 +180,8 @@ describe("pat-datetime-picker", function () {
             </form>
         `;
         const input = document.querySelector("[name=event]");
-        await events.await_pattern_init(pattern.init(input));
+        const instance = new Pattern(input);
+        await events.await_pattern_init(instance);
 
         const date = document.querySelector(".pat-datetime-picker__date");
         const time = document.querySelector("input[type=time]");
@@ -215,7 +217,8 @@ describe("pat-datetime-picker", function () {
             </label></form>
         `;
         const input = document.querySelector("[name=event]");
-        await events.await_pattern_init(pattern.init(input));
+        const instance = new Pattern(input);
+        await events.await_pattern_init(instance);
 
         const display = document.querySelector(".output-field");
         expect(display.textContent).toBe("21. Oktober 2021");
@@ -268,7 +271,8 @@ describe("pat-datetime-picker", function () {
         `;
             const start = document.querySelector("#event-start");
             const end = document.querySelector(".pat-datetime-picker");
-            await events.await_pattern_init(pattern.init(end));
+            const instance = new Pattern(end);
+            await events.await_pattern_init(instance);
 
             start.value = "2021-03-13T12:34";
             start.dispatchEvent(new Event("change"));
@@ -295,8 +299,8 @@ describe("pat-datetime-picker", function () {
             <button id="outside">outside</button>
         `;
         const el = document.querySelector(".pat-datetime-picker");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const targets = [];
         document.addEventListener("focusout", (e) => targets.push(e.target));
@@ -309,5 +313,88 @@ describe("pat-datetime-picker", function () {
         );
 
         expect(targets).toContain(el);
+    });
+
+    it("passes the options to the date picker.", async () => {
+        jest.spyOn(utils, "checkInputSupport").mockImplementation(() => false);
+        document.body.innerHTML = `
+            <input type="datetime-local" class="pat-datetime-picker"
+                   data-pat-datetime-picker="behavior: styled; week-numbers: show; first-day: 1; output-format: DD.MM.YYYY; locale: de"/>
+        `;
+        const el = document.querySelector(".pat-datetime-picker");
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
+
+        const options = instance.date_picker.options;
+        expect(options.behavior).toBe("styled");
+        expect(options.weekNumbers).toBe("show");
+        expect(options.firstDay).toBe(1);
+        expect(options.outputFormat).toBe("DD.MM.YYYY");
+        expect(options.locale).toBe("de");
+    });
+
+    describe("destroy", function () {
+        it("destroys the date picker on destroy.", async () => {
+            jest.spyOn(utils, "checkInputSupport").mockImplementation(() => false);
+            document.body.innerHTML = `
+                <input type="datetime-local" class="pat-datetime-picker"/>
+            `;
+            const el = document.querySelector(".pat-datetime-picker");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            const date_picker = instance.date_picker;
+            expect(date_picker.el["pattern-date-picker"]).toBe(date_picker);
+            expect(document.querySelectorAll(".pika-single").length).toBe(1);
+
+            instance.destroy();
+
+            expect(instance.destroyed).toBe(true);
+            expect(el["pattern-datetime-picker"]).toBe(undefined);
+            expect(date_picker.destroyed).toBe(true);
+            expect(document.querySelectorAll(".pika-single").length).toBe(0);
+        });
+
+        it("stops updating from the after-input on destroy.", async () => {
+            jest.spyOn(utils, "checkInputSupport").mockReturnValue(true);
+            document.body.innerHTML = `
+                <input type="datetime-local" id="event-start">
+                <input type="datetime-local" class="pat-datetime-picker"
+                       data-pat-datetime-picker="after: #event-start">
+            `;
+            const start = document.querySelector("#event-start");
+            const end = document.querySelector(".pat-datetime-picker");
+            const instance = new Pattern(end);
+            await events.await_pattern_init(instance);
+
+            start.value = "2021-03-13T12:34";
+            start.dispatchEvent(new Event("change"));
+            expect(end.value).toBe("2021-03-13T12:34");
+
+            instance.destroy();
+
+            start.value = "2021-03-20T12:34";
+            start.dispatchEvent(new Event("change"));
+            expect(end.value).toBe("2021-03-13T12:34");
+        });
+
+        it("is destroyed when the element is removed from the DOM.", async () => {
+            jest.spyOn(utils, "checkInputSupport").mockImplementation(() => false);
+            document.body.innerHTML = `
+                <div class="wrapper">
+                    <input type="datetime-local" class="pat-datetime-picker"/>
+                </div>
+            `;
+            const el = document.querySelector(".pat-datetime-picker");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            document.querySelector(".wrapper").remove();
+            await utils.timeout(1);
+
+            expect(instance.destroyed).toBe(true);
+            expect(instance.date_picker.destroyed).toBe(true);
+            expect(document.querySelectorAll(".pika-single").length).toBe(0);
+        });
     });
 });
