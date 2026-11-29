@@ -1,64 +1,74 @@
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
+import registry from "../../core/registry";
 
-export const parser = new Parser("fullscreen");
+export const parser = new Parser("menu");
 parser.addArgument("nav-item-selector", "li"); // CSS Selector for navigation items.
 
-export default Base.extend({
-    name: "menu",
-    trigger: ".pat-menu",
+class Pattern extends BasePattern {
+    static name = "menu";
+    static trigger = ".pat-menu";
+    static parser = parser;
 
-    timer: null,
+    timer = null;
 
-    init: function ($el, opts) {
-        this.options = parser.parse(this.$el, opts);
-        var self = this;
-        $el.find(this.options.navItemSelector).each(function () {
-            var $it = $(this);
+    init() {
+        this.$el = $(this.el);
+        const self = this;
+        this.$el.find(this.options.navItemSelector).each(function () {
+            const $it = $(this);
             $it.addClass("closed")
-                .on("mouseover", self.mouseOverHandler.bind(self))
-                .on("mouseout", self.mouseOutHandler.bind(self));
+                .on("mouseover.pat-menu", self.mouseOverHandler.bind(self))
+                .on("mouseout.pat-menu", self.mouseOutHandler.bind(self));
             if ($it.children(self.options.navItemSelector).length > 0) {
                 $it.addClass("hasChildren");
             }
         });
-    },
+    }
 
-    openMenu: function (it) {
+    destroy() {
+        this.clear_timer();
+        this.$el?.find(this.options.navItemSelector).off(".pat-menu");
+        super.destroy();
+    }
+
+    clear_timer() {
         if (this.timer) {
             clearTimeout(this.timer);
             this.timer = null;
         }
+    }
+
+    openMenu(it) {
+        this.clear_timer();
         it = $(it);
         if (!it.hasClass("open")) {
-            it.siblings(".open").each(
-                function () {
-                    this.closeMenu(this.$el);
-                }.bind(this)
-            );
+            it.siblings(".open").each((idx, sibling) => {
+                this.closeMenu(sibling);
+            });
             it.addClass("open").removeClass("closed");
         }
-    },
+    }
 
-    closeMenu: function (it) {
+    closeMenu(it) {
         $(it).find(".open").addBack().removeClass("open").addClass("closed");
-    },
+    }
 
-    mouseOverHandler: function (ev) {
-        this.openMenu(ev.target);
-    },
+    mouseOverHandler(ev) {
+        this.openMenu(ev.currentTarget);
+    }
 
-    mouseOutHandler: function (ev) {
-        if (this.timer) {
-            clearTimeout(this.timer);
+    mouseOutHandler(ev) {
+        this.clear_timer();
+        const it = ev.currentTarget;
+        this.timer = setTimeout(() => {
             this.timer = null;
-        }
-        this.timer = setTimeout(
-            function () {
-                this.closeMenu(ev.target);
-            }.bind(this),
-            1000
-        );
-    },
-});
+            this.closeMenu(it);
+        }, 1000);
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
