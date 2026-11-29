@@ -34,8 +34,15 @@ parser.addArgument("delay", 100); // Delay before validation is done to avoid va
 // Aliases
 parser.addAlias("message-integer", "message-number");
 
+// The own error of an input - the error message node and the custom error
+// message.
 const KEY_ERROR_EL = "__patternslib__input__error__el";
 const KEY_ERROR_MSG = "__patternslib__input__error__msg";
+// The error of the group of inputs with the same name - e.g. min-values,
+// max-values or a required radio group. Shared between all inputs of the
+// group. The message is ``null`` if the group is valid.
+const KEY_GROUP_ERROR_EL = "__patternslib__input__group__error__el";
+const KEY_GROUP_ERROR_MSG = "__patternslib__input__group__error__msg";
 
 class Pattern extends BasePattern {
     static name = "validation";
@@ -174,12 +181,19 @@ class Pattern extends BasePattern {
             return;
         }
 
-        // In any case, clear the custom validity first.
-        this.set_error({ input: input, msg: "", skip_event: true });
+        // In any case, clear the own error of the input first. Also clear the
+        // group error from the validity state while checking, so that the
+        // checks below only see the native and the own errors. The group
+        // error is re-applied in ``check_group``.
+        // Do not touch the other inputs with the same name. They keep their
+        // own errors.
+        input[KEY_ERROR_MSG] = "";
+        input.setCustomValidity("");
         const validity_state = input.validity;
 
         if (event?.submitter?.hasAttribute("formnovalidate")) {
             // Do not check when a button with ``formnovalidate`` was used.
+            this.apply_validity(input);
             return;
         }
 
@@ -311,73 +325,13 @@ class Pattern extends BasePattern {
                     await this.check_input({ input: not_before_el, stop: true });
                 }
             }
-
-            if (
-                !validity_state.customError && // No error from previous checks.
-                (input_options.minValues || input_options.maxValues)
-            ) {
-                const min_values =
-                    input_options.minValues === null
-                        ? null
-                        : parseInt(input_options.minValues, 10);
-                const max_values =
-                    input_options.maxValues === null
-                        ? null
-                        : parseInt(input_options.maxValues, 10);
-
-                let number_values = 0;
-                for (const _input of this.siblings(input)) {
-                    // Do not count inputs which the user cannot change -
-                    // hidden and disabled inputs, e.g. a hidden input which
-                    // submits a default value - and buttons.
-                    if (
-                        _input.disabled ||
-                        ["hidden", "submit", "button", "reset", "image"].includes(
-                            _input.type,
-                        )
-                    ) {
-                        continue;
-                    }
-
-                    // Check if checkboxes or radios are checked ...
-                    if (_input.type === "checkbox" || _input.type === "radio") {
-                        if (_input.checked) {
-                            number_values++;
-                        }
-                        continue;
-                    }
-
-                    // Select, if select is selected.
-                    if (_input.tagName === "SELECT") {
-                        number_values += _input.selectedOptions.length;
-                        continue;
-                    }
-
-                    // For the rest a value must be set.
-                    if (_input.value === 0 || _input.value) {
-                        number_values++;
-                    }
-                }
-
-                if (max_values !== null && number_values > max_values) {
-                    this.set_error({
-                        input: input,
-                        msg: input_options.message["max-values"],
-                        max: max_values,
-                    });
-                }
-                if (min_values !== null && number_values < min_values) {
-                    this.set_error({
-                        input: input,
-                        msg: input_options.message["min-values"],
-                        min: min_values,
-                    });
-                }
-            }
         } else {
             // Default error cases with custom messages.
 
-            if (validity_state.valueMissing && input_options.message.required) {
+            if (input.type === "radio" && validity_state.valueMissing) {
+                // A required radio group is a group error, handled in
+                // ``check_group``.
+            } else if (validity_state.valueMissing && input_options.message.required) {
                 this.set_error({ input: input, msg: input_options.message.required });
             } else if (validity_state.rangeUnderflow && input_options.message.min) {
                 this.set_error({
@@ -427,36 +381,172 @@ class Pattern extends BasePattern {
                 input_options.message.datetime
             ) {
                 this.set_error({ input: input, msg: input_options.message.datetime });
-            } else {
-                // Still an error, but without customized messages.
-                // Call `emit_update` separately
-                this.emit_update("invalid");
             }
         }
 
-        if (validity_state.valid) {
-            // No error to handle. Remove eventual error and return.
-            this.remove_error({ input });
-            return;
-        }
+        // The own error of the input - a custom error or a native error, but
+        // not the native error of a required radio group, which is a group
+        // error.
+        // At this point the validity state does not include the group error.
+        const own_invalid =
+            !validity_state.valid &&
+            (validity_state.customError ||
+                !(input.type === "radio" && validity_state.valueMissing));
 
-        if (event?.type === "submit") {
-            // Do not submit in error case and prevent other handlers to take action.
+        // Check the group of inputs with the same name and apply the group
+        // error to all of them.
+        this.check_group(input);
+
+        if (!validity_state.valid && event?.type === "submit") {
+            // Do not submit in error case and prevent other handlers to take
+            // action. Do this before any ``await``, otherwise the event
+            // cannot be canceled anymore.
             event.preventDefault();
             event.stopPropagation();
             event.stopImmediatePropagation();
         }
-        await this.set_error_message(input);
+
+        // Show or remove the error messages.
+        if (own_invalid) {
+            await this.render_error_message(input);
+        } else {
+            this.remove_error_message(input);
+        }
+        await this.render_group_error_message(input);
+
+        if (validity_state.valid) {
+            this.enable_disableables();
+            this.emit_update("valid");
+            return;
+        }
+
+        if (!input[KEY_ERROR_MSG]) {
+            // ``set_error`` did not already emit the event.
+            this.emit_update("invalid");
+        }
+
+        await this.disable_disableables();
     }
 
-    set_error({
-        input,
-        msg,
-        attribute = null,
-        min = null,
-        max = null,
-        skip_event = false,
-    }) {
+    check_group(input) {
+        // Check the validation rules which apply to the group of inputs with
+        // the same name: ``min-values``, ``max-values`` and a required radio
+        // group. Any input of the group can do this check and gets the same
+        // result.
+        // Set the group error on all inputs of the group.
+        const siblings = this.siblings(input);
+
+        let group_msg = null; // null: valid.
+
+        // Required radio group.
+        // A radio group is invalid, if one radio is required and none is
+        // checked.
+        const radios = siblings.filter((_input) => _input.type === "radio");
+        const required_radio = radios.find(
+            (_input) => _input.required && !_input.disabled,
+        );
+        if (required_radio && !radios.some((_input) => _input.checked)) {
+            group_msg =
+                parser.parse(required_radio).message.required ||
+                this.native_message(required_radio);
+        }
+
+        // min-values and max-values.
+        // Use the options of the first input of the group which defines
+        // them, so that it does not matter which input of the group is
+        // checked.
+        const group_options =
+            group_msg === null &&
+            [input, ...siblings]
+                .map((_input) => parser.parse(_input))
+                .find(
+                    (options) =>
+                        options.minValues !== null || options.maxValues !== null,
+                );
+        if (group_options) {
+            const min_values =
+                group_options.minValues === null
+                    ? null
+                    : parseInt(group_options.minValues, 10);
+            const max_values =
+                group_options.maxValues === null
+                    ? null
+                    : parseInt(group_options.maxValues, 10);
+
+            let number_values = 0;
+            for (const _input of siblings) {
+                // Do not count inputs which the user cannot change -
+                // hidden and disabled inputs, e.g. a hidden input which
+                // submits a default value - and buttons.
+                if (
+                    _input.disabled ||
+                    ["hidden", "submit", "button", "reset", "image"].includes(
+                        _input.type,
+                    )
+                ) {
+                    continue;
+                }
+
+                // Check if checkboxes or radios are checked ...
+                if (_input.type === "checkbox" || _input.type === "radio") {
+                    if (_input.checked) {
+                        number_values++;
+                    }
+                    continue;
+                }
+
+                // Select, if select is selected.
+                if (_input.tagName === "SELECT") {
+                    number_values += _input.selectedOptions.length;
+                    continue;
+                }
+
+                // For the rest a value must be set.
+                if (_input.value === 0 || _input.value) {
+                    number_values++;
+                }
+            }
+
+            if (max_values !== null && number_values > max_values) {
+                group_msg = this.format_message({
+                    input,
+                    msg: group_options.message["max-values"],
+                    max: max_values,
+                });
+            }
+            if (min_values !== null && number_values < min_values) {
+                group_msg = this.format_message({
+                    input,
+                    msg: group_options.message["min-values"],
+                    min: min_values,
+                });
+            }
+        }
+
+        for (const _input of siblings) {
+            _input[KEY_GROUP_ERROR_MSG] = group_msg;
+            this.apply_validity(_input);
+        }
+    }
+
+    apply_validity(input) {
+        // Set the custom validity of the input from its own error or - if
+        // there is none - from the error of its group.
+        input.setCustomValidity(
+            input[KEY_ERROR_MSG] || input[KEY_GROUP_ERROR_MSG] || "",
+        );
+    }
+
+    native_message(input) {
+        // Get the browser's validation message of the input, without the
+        // custom error.
+        input.setCustomValidity("");
+        const msg = input.validationMessage;
+        this.apply_validity(input);
+        return msg;
+    }
+
+    format_message({ input, msg, attribute = null, min = null, max = null }) {
         // Replace some variables, as like validate.js
         if (attribute) {
             msg = msg.replace(/%{attribute}/g, attribute);
@@ -468,15 +558,26 @@ class Pattern extends BasePattern {
             msg = msg.replace(/%{count}/g, max);
         }
         msg = msg.replace(/%{value}/g, JSON.stringify(input.value));
+        return msg;
+    }
 
-        // Set the error state the input itself and on all siblings, if any.
-        for (const _input of this.siblings(input)) {
-            _input.setCustomValidity(msg);
-        }
+    set_error({
+        input,
+        msg,
+        attribute = null,
+        min = null,
+        max = null,
+        skip_event = false,
+    }) {
+        // Set the own error of the input. The other inputs with the same
+        // name are not affected.
+        msg = this.format_message({ input, msg, attribute, min, max });
+
         // Store the error message on the input.
         // Hidden inputs do not participate in validation but we need this
         // (e.g. styled date input).
         input[KEY_ERROR_MSG] = msg;
+        this.apply_validity(input);
 
         if (!skip_event) {
             this.emit_update("invalid");
@@ -485,84 +586,127 @@ class Pattern extends BasePattern {
 
     remove_error({
         input,
-        all_of_group = true,
+        all_of_group = false,
         clear_state = true,
         skip_event = false,
     }) {
-        // Remove error message and related references from input.
+        // Remove the own error message and state of the input.
+        // With ``all_of_group``, also remove the own errors of all inputs
+        // with the same name and the group error.
 
-        let inputs = [input];
-        if (all_of_group) {
-            // Get all inputs with the same name - e.g. radio buttons, checkboxes.
-            inputs = this.siblings(input);
-        }
+        const inputs = all_of_group ? this.siblings(input) : [input];
         for (const _input of inputs) {
             if (clear_state) {
-                // Clear the error state directly instead of via
-                // ``set_error``, which would get the siblings of each sibling
-                // again.
-                _input.setCustomValidity("");
                 _input[KEY_ERROR_MSG] = "";
+                if (all_of_group) {
+                    _input[KEY_GROUP_ERROR_MSG] = null;
+                }
+                this.apply_validity(_input);
             }
-            const error_node = _input[KEY_ERROR_EL];
-            _input[KEY_ERROR_EL] = null;
-            error_node?.remove();
+            this.remove_error_message(_input);
+        }
+        if (all_of_group) {
+            this.remove_group_error_message(input);
         }
 
-        // disable selector
-        if (this.form.checkValidity()) {
-            for (const _input of this.disableables) {
-                if (_input.disabled) {
-                    _input.removeAttribute("disabled");
-                    _input.classList.remove("disabled");
-                }
-            }
-        }
+        this.enable_disableables();
 
         if (!skip_event) {
             this.emit_update("valid");
         }
     }
 
-    async set_error_message(input) {
-        // First, remove the old error message.
-        this.remove_error({
-            input,
-            all_of_group: false,
-            clear_state: false,
-            skip_event: true,
-        });
+    remove_error_message(input) {
+        // Remove the own error message node of the input.
+        const error_node = input[KEY_ERROR_EL];
+        input[KEY_ERROR_EL] = null;
+        error_node?.remove();
+    }
 
-        // Do not set a error message for a input group like radio buttons or
-        // checkboxes where one has already been set.
-        const inputs = this.siblings(input);
-        if (inputs.length > 1 && inputs.some((_input) => !!_input[KEY_ERROR_EL])) {
-            // error message for input group already set.
-            return;
+    remove_group_error_message(input) {
+        // Remove the group error message node of the group of the input.
+        for (const _input of this.siblings(input)) {
+            const error_node = _input[KEY_GROUP_ERROR_EL];
+            _input[KEY_GROUP_ERROR_EL] = null;
+            error_node?.remove();
         }
+    }
 
+    async create_error_node(message) {
         // Create the validation error DOM node from the template.
         // Sanitize the validation message to keep malicious input from being
         // executed. Chrome includes the input value in it's browser validation
         // message. When placing that into the DOM, malicious input could get
         // executed within the web page context.
         const dompurify = (await import("dompurify")).default;
-        const validation_message = dompurify.sanitize(
-            input.validationMessage || input[KEY_ERROR_MSG],
-        );
+        const validation_message = dompurify.sanitize(message);
+        return dom.create_from_string(this.error_template(validation_message))
+            .firstChild;
+    }
 
-        const error_node = dom.create_from_string(
-            this.error_template(validation_message),
-        ).firstChild;
+    async render_error_message(input) {
+        // Show the own error message of the input after the input. If the
+        // input is wrapped in a label, put the error message after the label.
+        // Use the custom error message or the browser's validation message.
+        const message = input[KEY_ERROR_MSG] || input.validationMessage;
+        const error_node = await this.create_error_node(message);
 
-        // Put error message after the erroneous input or - in case of
-        // multiple inputs with the same name - after the last one of the
-        // group. If the input is wrapped in a label, put the error message
-        // after the label.
-        const last_input = inputs.pop();
-        (last_input.closest("label") || last_input).after(error_node);
+        // Remove the old error message.
+        this.remove_error_message(input);
+
+        (input.closest("label") || input).after(error_node);
         input[KEY_ERROR_EL] = error_node;
+    }
 
+    async render_group_error_message(input) {
+        // Show the group error message once, after the last input of the
+        // group. Do not show it, if an input of the group shows its own
+        // error - fix these first.
+        const siblings = this.siblings(input);
+        const group_msg = input[KEY_GROUP_ERROR_MSG];
+        const show =
+            group_msg !== null &&
+            group_msg !== undefined &&
+            !siblings.some((_input) => !!_input[KEY_ERROR_EL]);
+
+        if (!show) {
+            this.remove_group_error_message(input);
+            return;
+        }
+
+        const error_node = await this.create_error_node(group_msg);
+
+        // Remove the old group error message.
+        this.remove_group_error_message(input);
+
+        const last_input = siblings[siblings.length - 1];
+        (last_input.closest("label") || last_input).after(error_node);
+        for (const _input of siblings) {
+            _input[KEY_GROUP_ERROR_EL] = error_node;
+        }
+    }
+
+    async set_error_message(input) {
+        // Show the own error message of the input and disable the
+        // disableables.
+        await this.render_error_message(input);
+        await this.disable_disableables();
+    }
+
+    enable_disableables() {
+        // Enable the disableables, if the form is valid.
+        if (!this.form.checkValidity()) {
+            return;
+        }
+        for (const _input of this.disableables) {
+            if (_input.disabled) {
+                _input.removeAttribute("disabled");
+                _input.classList.remove("disabled");
+            }
+        }
+    }
+
+    async disable_disableables() {
         let did_disable = false;
         for (const _input of this.disableables) {
             // Disable for melements if they are not already disabled and which

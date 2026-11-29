@@ -89,7 +89,13 @@ In addition both the input element and its label will get an `warning` class.
 </label>
 ```
 
-Checkboxes and radio buttons are treated differently: The error message is always set after the last element of the inputs with the same name. If that input is wrapped in a label, the error message is set after the label.
+Errors which belong to a group of inputs with the same name are treated differently: a required radio group and the `min-values` and `max-values` checks (see below).
+The error message of the group is shown once, after the last input of the group. If that input is wrapped in a label, the error message is set after the label.
+All inputs of the group are invalid.
+
+All other errors belong to the single input, also if other inputs have the same name.
+For example, a date input and a time input with the same name keep their own errors.
+If an input of a group has its own error, the group error message is shown only after the own error is fixed.
 
 ```html
 <fieldset>
@@ -128,6 +134,9 @@ This allows a hidden input with the same name to submit a default value if no ch
     <label><input type="checkbox" name="topics" value="events" /> Events</label>
 </fieldset>
 ```
+
+It is enough to define `min-values` and `max-values` on one input of the group.
+If multiple inputs of the group define them, the options of the first one are used.
 
 
 ### Form elements outside the form
