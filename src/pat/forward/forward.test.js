@@ -1,5 +1,6 @@
 import $ from "jquery";
-import pattern from "./forward";
+import Pattern from "./forward";
+import events from "../../core/events";
 import utils from "../../core/utils";
 
 describe("pat-forward", function () {
@@ -8,11 +9,11 @@ describe("pat-forward", function () {
     });
 
     afterEach(function () {
-        $("#lab").remove();
+        document.body.innerHTML = "";
     });
 
     describe("pat-forward ...", function () {
-        it("allows you to forward the click from an element to another one", function () {
+        it("allows you to forward the click from an element to another one", async function () {
             var $lab = $("#lab");
             $lab.append(
                 $(
@@ -23,13 +24,14 @@ describe("pat-forward", function () {
                 )
             );
 
-            pattern.init($(pattern.trigger));
+            const instance = new Pattern(document.querySelector(".pat-forward"));
+            await events.await_pattern_init(instance);
             expect($lab.find("#checkbox").is(":checked")).toBeFalsy();
             $lab.find(".pat-forward").click();
             expect($lab.find("#checkbox").is(":checked")).toBeTruthy();
         });
 
-        it("set to auto-trigger allows you to forward the click authomatically when the pattern is initialized", function () {
+        it("set to auto-trigger allows you to forward the click authomatically when the pattern is initialized", async function () {
             var $lab = $("#lab");
             $lab.append(
                 $(
@@ -40,13 +42,14 @@ describe("pat-forward", function () {
                 )
             );
 
-            pattern.init($(pattern.trigger));
+            const instance = new Pattern(document.querySelector(".pat-forward"));
+            await events.await_pattern_init(instance);
             expect($lab.find("#checkbox").is(":checked")).toBeTruthy();
             $lab.find(".pat-forward").click();
             expect($lab.find("#checkbox").is(":checked")).toBeFalsy();
         });
 
-        it("forwards the click event to all targets which match the selector", function () {
+        it("forwards the click event to all targets which match the selector", async function () {
             var $lab = $("#lab");
             $lab.append(
                 $(
@@ -58,7 +61,8 @@ describe("pat-forward", function () {
                 )
             );
 
-            pattern.init($(pattern.trigger));
+            const instance = new Pattern(document.querySelector(".pat-forward"));
+            await events.await_pattern_init(instance);
             expect($lab.find("#checkbox1").is(":checked")).toBeFalsy();
             expect($lab.find("#checkbox2").is(":checked")).toBeFalsy();
             $lab.find(".pat-forward").click();
@@ -77,7 +81,8 @@ describe("pat-forward", function () {
                 )
             );
 
-            pattern.init($(pattern.trigger));
+            const instance = new Pattern(document.querySelector(".pat-forward"));
+            await events.await_pattern_init(instance);
             expect($lab.find("#checkbox").is(":checked")).toBeFalsy();
             $lab.find(".pat-forward").click();
             await utils.timeout(1); // wait a tick for async to settle.
@@ -99,7 +104,8 @@ describe("pat-forward", function () {
                 )
             );
 
-            pattern.init($(pattern.trigger));
+            const instance = new Pattern(document.querySelector(".pat-forward"));
+            await events.await_pattern_init(instance);
             expect($lab.find("#checkbox").is(":checked")).toBeFalsy();
             $lab.find(".pat-forward").click();
             await utils.timeout(1); // wait a tick for async to settle.
@@ -118,14 +124,15 @@ describe("pat-forward", function () {
                 )
             );
 
-            pattern.init($(pattern.trigger));
+            const instance = new Pattern(document.querySelector(".pat-forward"));
+            await events.await_pattern_init(instance);
 
             expect(window.location.href.indexOf("#oh") > -1).toBe(false);
             await utils.timeout(300);
             expect(window.location.href.indexOf("#oh") > -1).toBe(true);
         });
 
-        it("does not steal the click event but let it bubble up.", function () {
+        it("does not steal the click event but let it bubble up.", async function () {
             document.body.innerHTML = `
 
                 <div class="pat-forward" data-pat-forward="#target1">
@@ -152,8 +159,10 @@ describe("pat-forward", function () {
                 target2_clicks++;
             });
 
-            new pattern(source1);
-            new pattern(source2);
+            const instance1 = new Pattern(source1);
+            const instance2 = new Pattern(source2);
+            await events.await_pattern_init(instance1);
+            await events.await_pattern_init(instance2);
 
             source1.click();
             expect(target1_clicks).toBe(1);
@@ -161,6 +170,41 @@ describe("pat-forward", function () {
             source2.click();
             expect(target2_clicks).toBe(1);
             expect(target1_clicks).toBe(2);
+        });
+    });
+
+    describe("Destroy", function () {
+        it("does not forward the click anymore after being destroyed.", async function () {
+            document.body.innerHTML = `
+                <input id="checkbox" type="checkbox" />
+                <button class="pat-forward" data-pat-forward="#checkbox">Button</button>
+            `;
+            const el = document.querySelector(".pat-forward");
+            const checkbox = document.querySelector("#checkbox");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            instance.destroy();
+            expect(el["pattern-forward"]).toBeUndefined();
+
+            el.click();
+            expect(checkbox.checked).toBe(false);
+        });
+
+        it("does not forward a delayed click after being destroyed.", async function () {
+            document.body.innerHTML = `
+                <input id="checkbox" type="checkbox" />
+                <button class="pat-forward" data-pat-forward="#checkbox; delay: 10ms">Button</button>
+            `;
+            const el = document.querySelector(".pat-forward");
+            const checkbox = document.querySelector("#checkbox");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            el.click();
+            instance.destroy();
+            await utils.timeout(20);
+            expect(checkbox.checked).toBe(false);
         });
     });
 });

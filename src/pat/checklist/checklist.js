@@ -1,7 +1,9 @@
-import Base from "../../core/base";
+import $ from "jquery";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
 import dom from "../../core/dom";
 import events from "../../core/events";
+import registry from "../../core/registry";
 import utils from "../../core/utils";
 import "../../core/jquery-ext";
 
@@ -10,27 +12,32 @@ parser.addArgument("select", ".select-all");
 parser.addArgument("deselect", ".deselect-all");
 parser.addArgument("toggle", ".toggle-all");
 
-export default Base.extend({
-    name: "checklist",
-    trigger: ".pat-checklist",
-    jquery_plugin: true,
-    all_selects: [],
-    all_deselects: [],
-    all_toggles: [],
-    all_checkboxes: [],
-    all_radios: [],
+class Pattern extends BasePattern {
+    static name = "checklist";
+    static trigger = ".pat-checklist";
+    static parser = parser;
+
+    all_selects = [];
+    all_deselects = [];
+    all_toggles = [];
+    all_checkboxes = [];
+    all_radios = [];
 
     init() {
-        this.options = parser.parse(this.el, this.options, false);
-        this.$el.on("patterns-injected", this._init.bind(this));
+        this.$el = $(this.el);
+        // ``patterns-injected`` is triggered via jQuery.
+        this.$el.on("patterns-injected.pat-checklist", this._init.bind(this));
 
         this.change_handler = utils.debounce(() => {
+            if (this.destroyed) {
+                return;
+            }
             this.change_buttons_and_toggles();
             this.change_checked();
         }, 50);
 
         this._init();
-    },
+    }
 
     _init() {
         this.all_checkboxes = this.el.querySelectorAll(`input[type=checkbox]`);
@@ -38,30 +45,30 @@ export default Base.extend({
 
         this.all_selects = dom.find_scoped(this.el, this.options.select);
         for (const btn of this.all_selects) {
-            events.add_event_listener(
+            this.add_event_listener(
                 btn,
                 "click",
-                "pat-checklist--select-all--click",
+                "select-all--click",
                 this.select_all.bind(this)
             );
         }
 
         this.all_deselects = dom.find_scoped(this.el, this.options.deselect);
         for (const btn of this.all_deselects) {
-            events.add_event_listener(
+            this.add_event_listener(
                 btn,
                 "click",
-                "pat-checklist--deselect-all--click",
+                "deselect-all--click",
                 this.deselect_all.bind(this)
             );
         }
 
         this.all_toggles = dom.find_scoped(this.el, this.options.toggle);
         for (const btn of this.all_toggles) {
-            events.add_event_listener(
+            this.add_event_listener(
                 btn,
                 "click",
-                "pat-checklist--toggle-all--click",
+                "toggle-all--click",
                 this.toggle_all.bind(this)
             );
         }
@@ -69,27 +76,18 @@ export default Base.extend({
         // update select/deselect button status
         this.change_buttons_and_toggles();
         this.change_checked();
-        events.add_event_listener(
+        this.add_event_listener(
             this.el,
             "change",
-            "pat-checklist--change-handler--change",
-            this.change_handler.bind(this)
+            "change-handler--change",
+            this.change_handler
         );
-    },
+    }
 
     destroy() {
-        for (const it of this.all_selects) {
-            events.remove_event_listener(it, "pat-checklist--select-all--click");
-        }
-        for (const it of this.all_deselects) {
-            events.remove_event_listener(it, "pat-checklist--deselect-all--click");
-        }
-        for (const it of this.all_toggles) {
-            events.remove_event_listener(it, "pat-checklist--toggle-all--click");
-        }
-        events.remove_event_listener(this.el, "pat-checklist--change-handler--change");
-        this.$el.off("patterns_injected");
-    },
+        this.$el?.off("patterns-injected.pat-checklist");
+        super.destroy();
+    }
 
     find_siblings(el, sel) {
         // Looks for the closest elements within the `el` tree that match the
@@ -104,7 +102,7 @@ export default Base.extend({
             }
             parent = parent.parentNode;
         }
-    },
+    }
 
     find_checkboxes(ref_el, sel) {
         let chkbxs;
@@ -114,7 +112,7 @@ export default Base.extend({
             chkbxs = this.find_siblings(ref_el, sel);
         }
         return chkbxs;
-    },
+    }
 
     change_buttons_and_toggles() {
         let chkbxs;
@@ -136,7 +134,7 @@ export default Base.extend({
                 .map((el) => el.matches(":checked"))
                 .every((it) => it === true);
         }
-    },
+    }
 
     select_all(e) {
         e.preventDefault();
@@ -149,7 +147,7 @@ export default Base.extend({
             box.dispatchEvent(events.change_event());
             box.dispatchEvent(events.input_event());
         }
-    },
+    }
 
     deselect_all(e) {
         e.preventDefault();
@@ -159,7 +157,7 @@ export default Base.extend({
             box.dispatchEvent(events.change_event());
             box.dispatchEvent(events.input_event());
         }
-    },
+    }
 
     toggle_all(e) {
         e.preventDefault();
@@ -170,7 +168,7 @@ export default Base.extend({
             box.dispatchEvent(events.change_event());
             box.dispatchEvent(events.input_event());
         }
-    },
+    }
 
     change_checked() {
         for (const it of [...this.all_checkboxes, ...this.all_radios]) {
@@ -193,5 +191,9 @@ export default Base.extend({
                 fieldset.classList.add("unchecked");
             }
         }
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };

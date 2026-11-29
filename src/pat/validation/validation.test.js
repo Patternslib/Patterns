@@ -351,7 +351,7 @@ describe("pat-validation", function () {
         it("1.15 - Prevents pat-modal closing with a pat-inject when invalid.", async function () {
             await import("../close-panel/close-panel");
             const pat_inject = (await import("../inject/inject")).default;
-            const pat_modal = (await import("../modal/modal")).default;
+            const pat_modal = (await import("../modal/modal--implementation")).default;
             const registry = (await import("../../core/registry")).default;
 
             document.body.innerHTML = `
@@ -365,7 +365,7 @@ describe("pat-validation", function () {
             const el = document.querySelector("form");
 
             const spy_inject_submit = jest.spyOn(pat_inject, "onTrigger");
-            const spy_destroy_modal = jest.spyOn(pat_modal.prototype, "destroy");
+            const spy_close_modal = jest.spyOn(pat_modal.prototype, "close");
 
             registry.scan(document.body);
             await utils.timeout(1); // wait a tick for async to settle.
@@ -375,12 +375,12 @@ describe("pat-validation", function () {
 
             expect(el.querySelectorAll("em.warning").length).toBe(1);
             expect(spy_inject_submit).not.toHaveBeenCalled();
-            expect(spy_destroy_modal).not.toHaveBeenCalled();
+            expect(spy_close_modal).not.toHaveBeenCalled();
         });
 
         it("1.16 - Prevents pat-modal closing when invalid.", async function () {
             await import("../close-panel/close-panel");
-            const pat_modal = (await import("../modal/modal")).default;
+            const pat_modal = (await import("../modal/modal--implementation")).default;
             const registry = (await import("../../core/registry")).default;
 
             document.body.innerHTML = `
@@ -393,7 +393,7 @@ describe("pat-validation", function () {
             `;
             const el = document.querySelector("form");
 
-            const spy_destroy_modal = jest.spyOn(pat_modal.prototype, "destroy");
+            const spy_close_modal = jest.spyOn(pat_modal.prototype, "close");
 
             registry.scan(document.body);
             await utils.timeout(1); // wait a tick for async to settle.
@@ -403,15 +403,15 @@ describe("pat-validation", function () {
             await utils.timeout(1); // wait a tick for async to settle.
 
             expect(el.querySelectorAll("em.warning").length).toBe(1);
-            expect(spy_destroy_modal).not.toHaveBeenCalled();
+            expect(spy_close_modal).not.toHaveBeenCalled();
         });
 
         it("1.17 - Prevents pat-modal closing when invalid with custom validation rule.", async function () {
             await import("../close-panel/close-panel");
-            const pat_modal = (await import("../modal/modal")).default;
+            const pat_modal = (await import("../modal/modal--implementation")).default;
             const registry = (await import("../../core/registry")).default;
 
-            const spy_destroy_modal = jest.spyOn(pat_modal.prototype, "destroy");
+            const spy_close_modal = jest.spyOn(pat_modal.prototype, "close");
 
             document.body.innerHTML = `
               <div class="pat-modal">
@@ -435,13 +435,13 @@ describe("pat-validation", function () {
             await utils.timeout(1); // wait a tick for async to settle.
 
             expect(el.querySelectorAll("em.warning").length).toBe(1);
-            expect(spy_destroy_modal).not.toHaveBeenCalled();
+            expect(spy_close_modal).not.toHaveBeenCalled();
 
             // A non-submit close-panel button does not check for validity.
             el.querySelector("button.cancel").click();
             await utils.timeout(1); // wait a tick for async to settle.
 
-            expect(spy_destroy_modal).toHaveBeenCalled();
+            expect(spy_close_modal).toHaveBeenCalled();
         });
 
         it("1.18 - validates all inputs after submit", async function () {

@@ -6,8 +6,9 @@
  */
 
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
+import registry from "../../core/registry";
 import utils from "../../core/utils";
 
 export const parser = new Parser("auto-scale");
@@ -18,32 +19,52 @@ parser.addArgument("max-width", 1000000);
 parser.addArgument("min-height", 0);
 parser.addArgument("max-height", 1000000);
 
-export default Base.extend({
-    name: "autoscale",
-    trigger: ".pat-auto-scale",
-    force_method: null,
+class Pattern extends BasePattern {
+    static name = "autoscale";
+    static trigger = ".pat-auto-scale";
+    static parser = parser;
 
-    init: function ($el, opts) {
-        this.options = parser.parse(this.$el, opts);
+    force_method = null;
+
+    init() {
+        this.$el = $(this.el);
+        this._setup();
         if (this.force_method !== null) {
             this.options.method = this.force_method;
         }
-        this._setup().scale();
-        return this.$el;
-    },
+        this.scale();
+    }
 
-    _setup: function () {
+    get event_namespace() {
+        return `pat-autoscale--${this.uuid}`;
+    }
+
+    _setup() {
         if (!utils.checkCSSFeature("zoom")) {
             // See https://bugzilla.mozilla.org/show_bug.cgi?id=390936
             this.force_method = "scale";
         }
-        var scaler = utils.debounce(this.scale.bind(this), 250);
-        $(window).on("resize.autoscale", scaler);
-        $(document).on("pat-update.autoscale", scaler);
+        const scaler = utils.debounce(() => {
+            if (!this.destroyed) {
+                this.scale();
+            }
+        }, 250);
+        this.add_event_listener(window, "resize", "scale-on-resize", scaler);
+        // ``pat-update`` is also triggered via jQuery, so we need to listen
+        // via jQuery.
+        $(document).on(`pat-update.${this.event_namespace}`, scaler);
         return this;
-    },
+    }
 
-    scale: function () {
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        $(document).off(`.${this.event_namespace}`);
+        super.destroy();
+    }
+
+    scale() {
         var available_space, scale, scaled_height, scaled_width, container;
 
         if (this.$el[0].tagName === "BODY") {
@@ -70,11 +91,11 @@ export default Base.extend({
         available_space.width = Math.max(available_space.width, this.options.min.width);
         available_space.height = Math.min(
             available_space.height,
-            this.options.max.height
+            this.options.max.height,
         );
         available_space.height = Math.max(
             available_space.height,
-            this.options.min.height
+            this.options.min.height,
         );
         switch (this.options.size) {
             case "width":
@@ -87,14 +108,14 @@ export default Base.extend({
                 // Fit entire content on area, allowing for extra space
                 scale = Math.min(
                     available_space.width / this.$el.outerWidth(),
-                    available_space.height / this.$el.outerHeight()
+                    available_space.height / this.$el.outerHeight(),
                 );
                 break;
             case "cover":
                 // Covert entire area, possible clipping
                 scale = Math.max(
                     available_space.width / this.$el.outerWidth(),
-                    available_space.height / this.$el.outerHeight()
+                    available_space.height / this.$el.outerHeight(),
                 );
                 break;
             default:
@@ -112,7 +133,7 @@ export default Base.extend({
                     (this.$el.parent().attr("class") != undefined &&
                         $.inArray(
                             "auto-scale-wrapper",
-                            this.$el.parent().attr("class").split(/\s+/)
+                            this.$el.parent().attr("class").split(/\s+/),
                         ) === -1)
                 ) {
                     this.$el.wrap("<div class='auto-scale-wrapper'></div>");
@@ -125,5 +146,9 @@ export default Base.extend({
         }
         this.$el.addClass("scaled");
         return this;
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };

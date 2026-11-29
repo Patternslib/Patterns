@@ -1,33 +1,15 @@
 import Pattern from "./notification";
-import utils from "../../core/utils";
+import Implementation from "./notification--implementation";
 
-describe("pat notification", function () {
-    afterEach(() => {
-        document.body.innerHTML = "";
+describe("pat-notification registration module", function () {
+    it("registers a lazily loaded pattern with the implementation's metadata.", function () {
+        expect(Pattern.lazy).toBe(true);
+        expect(Pattern.name).toBe(Implementation.name);
+        expect(Pattern.trigger).toBe(Implementation.trigger);
+        expect(Pattern.order ?? 1000).toBe(Implementation.order ?? 1000);
     });
 
-    it("Gets initialized and will disappear as per default settings.", async function () {
-        document.body.innerHTML = `
-          <p class="pat-notification">
-              okay
-          </p>
-        `;
-
-        const el = document.querySelector(".pat-notification");
-        expect(el.parentNode).toBe(document.body);
-
-        const instance = new Pattern(el);
-        const spy_remove = jest.spyOn(instance, "remove");
-
-        expect(el.parentNode).not.toBe(document.body);
-        expect(el.parentNode.classList.contains("pat-notification-panel")).toBe(true);
-
-        const btn_close = el.parentNode.querySelector(".close-panel");
-        expect(btn_close).not.toBe(null);
-        btn_close.click();
-
-        await utils.timeout(1); // close-button is async - wait for it.
-
-        expect(spy_remove).toHaveBeenCalled();
+    it("loads the implementation.", async function () {
+        expect(await Pattern.load()).toBe(Implementation);
     });
 });

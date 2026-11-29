@@ -458,7 +458,8 @@ class Pattern extends BasePattern {
                 return text;
             }
 
-            const instance = new Markdown($("<div/>"));
+            // Await the instance, as the pattern might be loaded lazily.
+            const instance = await new Markdown($("<div/>"));
             await events.await_pattern_init(instance);
 
             const cfg = { url };

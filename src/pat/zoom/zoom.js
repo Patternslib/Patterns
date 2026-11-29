@@ -1,4 +1,4 @@
-import $ from "jquery";
+import { BasePattern } from "../../core/basepattern";
 import registry from "../../core/registry";
 import Parser from "../../core/parser";
 
@@ -6,32 +6,37 @@ export const parser = new Parser("zoom");
 parser.addArgument("min", 0);
 parser.addArgument("max", 2);
 
-var zoom = {
-    name: "zoom",
-    trigger: ".pat-zoom",
+class Pattern extends BasePattern {
+    static name = "zoom";
+    static trigger = ".pat-zoom";
+    static parser = parser;
 
-    init: function ($el, opts) {
-        return $el.each(function () {
-            const $block = $(this);
-            const options = parser.parse($block, opts);
+    slider = null;
 
-            const $slider = $("<input/>", {
-                type: "range",
-                step: "any",
-                value: 1,
-                min: options.min,
-                max: options.max,
-            });
+    init() {
+        this.slider = document.createElement("input");
+        this.slider.type = "range";
+        this.slider.step = "any";
+        this.slider.min = this.options.min;
+        this.slider.max = this.options.max;
+        this.slider.value = 1;
+        this.el.before(this.slider);
 
-            $slider.insertBefore($block).on("change input", null, $block, zoom.onZoom);
-        });
-    },
+        for (const event_type of ["change", "input"]) {
+            this.add_event_listener(
+                this.slider,
+                event_type,
+                `zoom-on-${event_type}`,
+                () => this.zoom(),
+            );
+        }
+    }
 
-    onZoom: function (event) {
-        const $block = event.data;
-        $block.css("zoom", this.value);
-    },
-};
+    zoom() {
+        this.el.style.zoom = this.slider.value;
+    }
+}
 
-registry.register(zoom);
-export default zoom;
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };

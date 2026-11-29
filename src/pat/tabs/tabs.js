@@ -1,6 +1,7 @@
 import $ from "jquery";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import logging from "../../core/logging";
+import registry from "../../core/registry";
 import utils from "../../core/utils";
 import dom from "../../core/dom";
 
@@ -9,11 +10,11 @@ export const DEBOUNCE_TIMEOUT = 10;
 
 //logger.setLevel(logging.Level.DEBUG);
 
-export default Base.extend({
-    name: "tabs",
-    trigger: ".pat-tabs",
-    jquery_plugin: true,
-    allowed_update_patterns: [
+class Pattern extends BasePattern {
+    static name = "tabs";
+    static trigger = ".pat-tabs";
+
+    allowed_update_patterns = [
         "stacks",
         "switch",
         "auto-scale",
@@ -21,14 +22,17 @@ export default Base.extend({
         "equaliser",
         "masonry",
         "zoom",
-    ],
+    ];
+
+    resize_observer = null;
 
     init() {
         // debounce_resize to cancel previous runs of adjust_tabs
-        const debounced_resize = utils.debounce(
-            this.adjust_tabs.bind(this),
-            DEBOUNCE_TIMEOUT
-        );
+        const debounced_resize = utils.debounce(() => {
+            if (!this.destroyed) {
+                this.adjust_tabs();
+            }
+        }, DEBOUNCE_TIMEOUT);
 
         // ResizeObserver allows for calling the adjust_tabs method after an
         // animation is done, e.g. a menu is slided in. At the end of the
@@ -49,7 +53,10 @@ export default Base.extend({
 
         // Also listen for ``pat-update`` event for cases where no resize but
         // an immediate display of the element is done.
-        $("body").on("pat-update", (e, data) => {
+        // ``pat-update`` is mostly triggered via jQuery, so we need a jQuery
+        // event handler. Use an instance specific namespace to be able to
+        // remove it on destroy.
+        $("body").on(`pat-update.pat-tabs--${this.uuid}`, (e, data) => {
             if (this.allowed_update_patterns.includes(data?.pattern)) {
                 logger.debug("pat-update received.");
                 debounced_resize();
@@ -57,7 +64,13 @@ export default Base.extend({
         });
 
         debounced_resize();
-    },
+    }
+
+    destroy() {
+        this.resize_observer?.disconnect();
+        $("body").off(`pat-update.pat-tabs--${this.uuid}`);
+        super.destroy();
+    }
 
     async adjust_tabs() {
         logger.debug("Entering adjust_tabs");
@@ -70,7 +83,7 @@ export default Base.extend({
         this.dimensions = this._get_dimensions();
         await this._adjust_tabs();
         this.el.classList.add("tabs-ready");
-    },
+    }
 
     _flatten_tabs() {
         // Remove the extra-tabs structure and place all tabs directly under .pat-tabs
@@ -79,7 +92,7 @@ export default Base.extend({
             this.el.append(...extra_wrapper.children);
             extra_wrapper.remove();
         }
-    },
+    }
 
     _get_dimensions() {
         const bounds = utils.get_bounds(this.el);
@@ -108,9 +121,13 @@ export default Base.extend({
         logger.debug(dimensions);
 
         return dimensions;
-    },
+    }
 
     async _adjust_tabs() {
+        if (this.destroyed) {
+            // Stop when the pattern was destroyed in the meantime.
+            return;
+        }
         logger.debug("Entering _adjust_tabs");
         const children = [...this.el.children].filter(
             (it) =>
@@ -200,5 +217,9 @@ export default Base.extend({
 
         await utils.animation_frame();
         await this._adjust_tabs();
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };

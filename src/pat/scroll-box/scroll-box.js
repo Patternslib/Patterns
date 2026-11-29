@@ -1,22 +1,22 @@
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import Parser from "../../core/parser";
 import dom from "../../core/dom";
-import events from "../../core/events";
+import registry from "../../core/registry";
 
 export const parser = new Parser("scroll-box");
 parser.addArgument("timeout-stop", 600); // Timeout to detect when stopping scrolling.
 
-export default Base.extend({
-    name: "scroll-box",
-    trigger: ".pat-scroll-box",
+class Pattern extends BasePattern {
+    static name = "scroll-box";
+    static trigger = ".pat-scroll-box";
+    static parser = parser;
 
-    scroll_listener: null,
-    last_known_scroll_position: 0,
-    timeout_id__scroll_stop: null,
+    scroll_listener = null;
+    last_known_scroll_position = 0;
+    timeout_id__scroll_stop = null;
 
     init() {
         const el = this.el;
-        this.options = parser.parse(el);
         this.scroll_listener = el === document.body ? window : el;
 
         // If scolling is not possible, exit.
@@ -29,13 +29,17 @@ export default Base.extend({
         }
 
         let ticking = false;
-        events.add_event_listener(
+        this.add_event_listener(
             this.scroll_listener,
             "scroll",
-            "pat-scroll-box--scroll_listener",
+            "scroll-listener",
             () => {
                 if (!ticking) {
                     window.requestAnimationFrame(() => {
+                        ticking = false;
+                        if (this.destroyed) {
+                            return;
+                        }
                         this.set_scroll_classes();
 
                         // Detect case when user stops scrolling.
@@ -44,17 +48,20 @@ export default Base.extend({
                             // When user stopped scrolling, set/clear scroll classes.
                             this.clear_scrolling_classes();
                         }, this.options.timeoutStop);
-
-                        ticking = false;
                     });
                     ticking = true;
                 }
-            }
+            },
         );
 
         // Set initial state
         this.set_scroll_classes();
-    },
+    }
+
+    destroy() {
+        window.clearTimeout(this.timeout_id__scroll_stop);
+        super.destroy();
+    }
 
     set_scroll_classes() {
         const scroll_pos = dom.get_scroll_y(this.scroll_listener);
@@ -86,16 +93,20 @@ export default Base.extend({
             "scrolling-up",
             "scrolling-down",
             "scroll-position-top",
-            "scroll-position-bottom"
+            "scroll-position-bottom",
         );
         this.el.classList.add(...to_add);
 
         this.last_known_scroll_position = scroll_pos;
-    },
+    }
 
     clear_scrolling_classes() {
         // Remove ``scrolling-up`` and ``scrolling-down``
         // but keep ``scroll-up`` and ``scroll-down``.
         this.el.classList.remove("scrolling-up", "scrolling-down");
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };

@@ -22,7 +22,7 @@ Custom color:
 
 ### Option reference
 
-The fullscreen pattern can be configured through a `data-pat-fullscreen` attribute.
+The minimalpattern pattern can be configured through a `data-pat-minimalpattern` attribute.
 The available options are:
 
 | Field              | Default | Options         | Description                                                          |

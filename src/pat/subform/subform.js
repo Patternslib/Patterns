@@ -5,31 +5,31 @@
  */
 import $ from "jquery";
 import ajax from "../ajax/ajax";
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import events from "../../core/events";
 import inject from "../inject/inject";
 import logging from "../../core/logging";
+import registry from "../../core/registry";
 
 const log = logging.getLogger("subform");
 
-export default Base.extend({
-    name: "subform",
-    trigger: ".pat-subform",
+class Pattern extends BasePattern {
+    static name = "subform";
+    static trigger = ".pat-subform";
 
-    init($el) {
-        events.add_event_listener(
-            $el[0],
-            "submit",
-            "pat-subform--submit",
-            this.submit.bind(this)
-        );
-        $el.find("input").on("keyup keypress keydown", this.keyboard_handler.bind(this));
-        $el.find("button[type=submit]").on("click", this.submitClicked.bind(this));
-    },
-
-    destroy($el) {
-        events.remove_event_listener($el[0], "pat-subform--submit");
-    },
+    init() {
+        this.add_event_listener(this.el, "submit", "submit", (e) => this.submit(e));
+        for (const input of this.el.querySelectorAll("input")) {
+            this.add_event_listener(input, "keydown", "keyboard", (e) =>
+                this.keyboard_handler(e)
+            );
+        }
+        for (const button of this.el.querySelectorAll("button[type=submit]")) {
+            this.add_event_listener(button, "click", "submit-click", (e) =>
+                this.submitClicked(e)
+            );
+        }
+    }
 
     scopedSubmit($el) {
         const $form = $el.parents("form");
@@ -59,7 +59,7 @@ export default Base.extend({
                 $(this).attr("name", names[i]);
             }
         });
-    },
+    }
 
     submit(ev) {
         ev.stopPropagation();
@@ -70,7 +70,7 @@ export default Base.extend({
         } else {
             this.scopedSubmit($this);
         }
-    },
+    }
 
     keyboard_handler(ev) {
         // If the user presses the enter key and
@@ -82,15 +82,20 @@ export default Base.extend({
         if (!$subform.is(".pat-autosubmit")) {
             return;
         }
+        // Prevent the implicit submission of the surrounding form by the
+        // browser. Only the subform is submitted.
+        ev.preventDefault();
         $subform[0].dispatchEvent(events.submit_event());
-    },
+    }
 
     submitClicked(ev) {
         ev.preventDefault();
         ev.stopPropagation();
         ajax.onClickSubmit(ev); // make sure the submitting button is sent with the form
 
-        const $button = $(ev.target);
+        // Use the element the listener is registered on and not the
+        // eventually clicked child element of the button.
+        const $button = $(ev.currentTarget);
         const $sub = $button.parents(".pat-subform").first();
         const formaction = $button.attr("formaction");
 
@@ -115,5 +120,9 @@ export default Base.extend({
         } else {
             this.scopedSubmit($sub);
         }
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };

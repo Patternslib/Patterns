@@ -414,10 +414,10 @@ describe("pat-inject", function () {
         });
 
         it("5.9 - rebase pattern configuration", async () => {
-            await import("../calendar/calendar");
+            await import("../calendar/calendar--implementation");
             await import("../collapsible/collapsible");
-            await import("../date-picker/date-picker");
-            await import("../datetime-picker/datetime-picker");
+            await import("../date-picker/date-picker--implementation");
+            await import("../datetime-picker/datetime-picker--implementation");
 
             const res = rebaseHTML(
                 "https://example.com/test/",
@@ -496,7 +496,7 @@ describe("pat-inject", function () {
         });
 
         it("5.11 - doesn't rebase invalid pattern configuration options", async () => {
-            await import("../calendar/calendar");
+            await import("../calendar/calendar--implementation");
 
             const res = rebaseHTML(
                 "https://example.com/test/",
@@ -2704,7 +2704,8 @@ describe("pat-inject", function () {
 
             pattern.init($(form));
             await utils.timeout(1);
-            new PatAutoSubmit(form);
+            const instance_autosubmit = new PatAutoSubmit(form);
+            await events.await_pattern_init(instance_autosubmit);
 
             expect(spy_trigger).not.toHaveBeenCalled();
 

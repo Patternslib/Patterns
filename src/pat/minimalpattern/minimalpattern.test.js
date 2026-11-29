@@ -1,43 +1,52 @@
+import events from "../../core/events";
 import Pattern from "./minimalpattern";
 
-describe("Minimalpattern tests", function () {
-    beforeEach(function () {
-        const el = document.createElement("div");
-        el.setAttribute("id", "lab");
-        document.body.appendChild(el);
-    });
+describe("pat-minimalpattern", function () {
     afterEach(function () {
-        document.body.removeChild(document.querySelector("#lab"));
+        document.body.innerHTML = "";
     });
 
-    it("Changes the color on click.", function (done) {
-        const el = document.createElement("div");
-        el.setAttribute("class", "pat-minimalpattern");
-        document.body.appendChild(el);
+    it("1 - Changes the color on click.", async function () {
+        document.body.innerHTML = `
+            <div class="pat-minimalpattern"></div>
+        `;
+        const pattern_el = document.querySelector(".pat-minimalpattern");
+        const instance = new Pattern(pattern_el);
+        await events.await_pattern_init(instance);
 
-        new Pattern(el);
-
-        expect(el.getAttribute("style")).toBeFalsy();
-        el.click();
-
-        expect(el.getAttribute("style") === "background-color: green;").toBeTruthy();
-
-        done();
+        expect(pattern_el.getAttribute("style")).toBeFalsy();
+        pattern_el.click();
+        expect(pattern_el.getAttribute("style")).toBe("background-color: green;");
     });
 
-    it("Changes the color to the one specified on click.", function (done) {
-        const el = document.createElement("div");
-        el.setAttribute("class", "pat-minimalpattern");
-        el.setAttribute("data-pat-minimalpattern", "background-color: red;");
-        document.body.appendChild(el);
+    it("2 - Changes the color to the one specified on click.", async function () {
+        document.body.innerHTML = `
+            <div
+                class="pat-minimalpattern"
+                data-pat-minimalpattern="background-color: red;"
+            ></div>
+        `;
+        const pattern_el = document.querySelector(".pat-minimalpattern");
+        const instance = new Pattern(pattern_el);
+        await events.await_pattern_init(instance);
 
-        new Pattern(el);
+        expect(pattern_el.getAttribute("style")).toBeFalsy();
+        pattern_el.click();
+        expect(pattern_el.getAttribute("style")).toBe("background-color: red;");
+    });
 
-        expect(el.getAttribute("style")).toBeFalsy();
-        el.click();
+    it("3 - Does not change the color after being destroyed.", async function () {
+        document.body.innerHTML = `
+            <div class="pat-minimalpattern"></div>
+        `;
+        const pattern_el = document.querySelector(".pat-minimalpattern");
+        const instance = new Pattern(pattern_el);
+        await events.await_pattern_init(instance);
 
-        expect(el.getAttribute("style") === "background-color: red;").toBeTruthy();
+        instance.destroy();
+        expect(pattern_el["pattern-minimalpattern"]).toBeUndefined();
 
-        done();
+        pattern_el.click();
+        expect(pattern_el.getAttribute("style")).toBeFalsy();
     });
 });
