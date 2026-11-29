@@ -1,4 +1,5 @@
-import pattern from "./calendar";
+import Pattern from "./calendar";
+import events from "../../core/events";
 import registry from "../../core/registry";
 import utils from "../../core/utils";
 
@@ -427,8 +428,8 @@ describe("1 - Calendar tests", () => {
             null,
             "?date=2020-02-29T23%3A00%3A00.000Z&view=dayGridMonth"
         );
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const title_el = el.querySelector(".cal-title");
         expect(title_el.innerHTML).toEqual("March 2020");
@@ -437,8 +438,8 @@ describe("1 - Calendar tests", () => {
     it("Loads correct locale if set", async () => {
         const el = document.querySelector(".pat-calendar");
         el.setAttribute("data-pat-calendar", "initial-date: 2020-03-01; lang: de");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const title_el = el.querySelector(".cal-title");
         expect(title_el.innerHTML).toEqual("März 2020");
@@ -449,8 +450,8 @@ describe("1 - Calendar tests", () => {
         document.querySelector(".root-element").setAttribute("lang", "de");
         const el = document.querySelector(".pat-calendar");
         el.setAttribute("data-pat-calendar", "initial-date: 2020-03-01");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const title_el = el.querySelector(".cal-title");
         expect(title_el.innerHTML).toEqual("März 2020");
@@ -460,8 +461,8 @@ describe("1 - Calendar tests", () => {
         const el = document.querySelector(".pat-calendar");
         // There is only zh-cn and zh-tw, but the language is cut to 2 letters.
         el.setAttribute("data-pat-calendar", "initial-date: 2020-03-01; lang: zh");
-        pattern.init(el);
-        await utils.timeout(1); // wait a tick for async to settle.
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
 
         const title_el = el.querySelector(".cal-title");
         expect(title_el.innerHTML).toEqual("March 2020");
@@ -573,6 +574,35 @@ describe("2 - Calendar tests with calendar controls outside pat-calendar", () =>
         expect(el.querySelector(".fc-dayGridMonth-view")).toBeTruthy();
         expect(el.querySelector(".fc-timeGridWeek-view")).toBeFalsy();
         expect(el.querySelector(".fc-timeGridDay-view")).toBeFalsy();
+    });
+    it("2.3 - Removes the control listeners and the calendar on destroy.", async () => {
+        const el = document.querySelector(".pat-calendar");
+        el.setAttribute(
+            "data-pat-calendar",
+            "initial-date: 2000-10-10; initial-view: month; calendar-controls: .calendar-controls"
+        );
+
+        const instance = new Pattern(el);
+        await events.await_pattern_init(instance);
+        const calendar = instance.calendar;
+        expect(calendar).toBeTruthy();
+        const spy_destroy = jest.spyOn(calendar, "destroy");
+        const spy_change_view = jest.spyOn(calendar, "changeView");
+
+        document.querySelector(".view-week").click();
+        expect(spy_change_view).toHaveBeenCalledTimes(1);
+
+        // Removing the pattern element destroys the pattern.
+        el.remove();
+        await utils.timeout(1); // destroy is async - wait for it.
+
+        expect(instance.destroyed).toBe(true);
+        expect(spy_destroy).toHaveBeenCalledTimes(1);
+        expect(instance.calendar).toBe(null);
+
+        // The controls outside of the pattern element are not handled anymore.
+        document.querySelector(".view-day").click();
+        expect(spy_change_view).toHaveBeenCalledTimes(1);
     });
 });
 

@@ -1,5 +1,6 @@
-import Base from "../../core/base";
+import { BasePattern } from "../../core/basepattern";
 import dom from "../../core/dom";
+import events from "../../core/events";
 import logging from "../../core/logging";
 import Modal from "../modal/modal";
 import Parser from "../../core/parser";
@@ -76,15 +77,17 @@ parser.addArgument("pat-switch-add", null);
 parser.addAlias("default-date", "initial-date");
 parser.addAlias("default-view", "initial-view");
 
-export default Base.extend({
-    name: "calendar",
-    trigger: ".pat-calendar",
-    classMap: {
+class Pattern extends BasePattern {
+    static name = "calendar";
+    static trigger = ".pat-calendar";
+    static parser = parser;
+
+    classMap = {
         month: ".view-month",
         agendaWeek: ".view-week",
         agendaDay: ".view-day",
-    },
-    viewMap: {
+    };
+    viewMap = {
         month: "dayGridMonth",
         week: "timeGridWeek",
         day: "timeGridDay",
@@ -93,13 +96,17 @@ export default Base.extend({
         basicDay: "dayGridDay",
         agendaWeek: "timeGridWeek",
         agendaDay: "timeGridDay",
-    },
-    dayNames: ["su", "mo", "tu", "we", "th", "fr", "sa"],
-    active_categories: null,
-    parser: parser,
+    };
+    dayNames = ["su", "mo", "tu", "we", "th", "fr", "sa"];
+    active_categories = null;
+
+    // The FullCalendar instance.
+    calendar = null;
+    // Timer for filtering events after category changes.
+    category_timer = null;
 
     async init() {
-        this.options = store.updateOptions(this.el, parser.parse(this.el, this.options));
+        this.options = store.updateOptions(this.el, this.options);
 
         const Calendar = (await import("@fullcalendar/core")).Calendar;
         const fcDayGrid = (await import("@fullcalendar/daygrid")).default;
@@ -208,6 +215,11 @@ export default Base.extend({
             config.eventSources.push(src);
         }
 
+        if (this.destroyed) {
+            // Destroyed while loading the dependencies.
+            return;
+        }
+
         // Restore category controls from local storage before showing events.
         this._restoreCategoryControls();
         this._registerCategoryControls();
@@ -240,7 +252,17 @@ export default Base.extend({
 
         this._registerCalendarControls();
         this.setActiveClasses();
-    },
+    }
+
+    destroy() {
+        if (this.destroyed) {
+            return;
+        }
+        clearTimeout(this.category_timer);
+        this.calendar?.destroy();
+        this.calendar = null;
+        super.destroy();
+    }
 
     create_event_source(idx, url) {
         return {
@@ -249,7 +271,7 @@ export default Base.extend({
                 this._fetch_events(url, info, success, failure),
             className: `event-source--${idx + 1}`,
         };
-    },
+    }
 
     event_mapper(event) {
         // Maps backend results to the fullcalendar event schema.
@@ -284,7 +306,7 @@ export default Base.extend({
             }
         }
         return ret;
-    },
+    }
 
     update_event(event, data) {
         // Updated an existing event with new event properties.
@@ -307,7 +329,7 @@ export default Base.extend({
         event.setExtendedProp("contact_phone", data.contact_phone);
         event.setExtendedProp("contact_email", data.contact_email);
         event.setExtendedProp("event_url", data.event_url);
-    },
+    }
 
     async _fetch_events(url, info, success, failure) {
         let results = [];
@@ -338,7 +360,7 @@ export default Base.extend({
         }
 
         success(results);
-    },
+    }
 
     init_event(args) {
         this.filter_event(args.event);
@@ -396,7 +418,7 @@ export default Base.extend({
         if (do_scan) {
             registry.scan(args.el);
         }
-    },
+    }
 
     filter_event(event) {
         let show = true;
@@ -411,7 +433,7 @@ export default Base.extend({
         } else {
             event.setProp("display", "none");
         }
-    },
+    }
 
     reset_active_categories() {
         const ctrls = this.get_category_controls();
@@ -420,7 +442,7 @@ export default Base.extend({
             this.active_categories = ctrls.filter((el) => el.checked).map((el) => el.id);
         }
         this.storage && this.storage.set("active_categories", this.active_categories);
-    },
+    }
 
     get_category_controls() {
         const ctrl_containers = this.options.categoryControls
@@ -432,23 +454,22 @@ export default Base.extend({
             ctrls.push(...inp);
         }
         return [...new Set(ctrls)]; // do not return the same inputs multiple times
-    },
+    }
 
     _registerCategoryControls() {
         /* The "category controls" are checkboxes that cause different
          * types of events to be shown or hidden.
          */
-        let timer;
-        for (const ctrl of this.get_category_controls()) {
-            ctrl.addEventListener("change", () => {
-                clearTimeout(timer); // Cancel scheduled filter runs
-                timer = setTimeout(() => {
+        for (const [idx, ctrl] of this.get_category_controls().entries()) {
+            this.add_event_listener(ctrl, "change", `category-control-${idx}`, () => {
+                clearTimeout(this.category_timer); // Cancel scheduled filter runs
+                this.category_timer = setTimeout(() => {
                     this.reset_active_categories();
                     this.calendar.getEvents().map(this.filter_event.bind(this));
                 }, 50);
             });
         }
-    },
+    }
 
     _restoreCategoryControls() {
         /* Restore values of the category controls as stored in store.
@@ -476,64 +497,87 @@ export default Base.extend({
             }
             ctrl.dispatchEvent(new Event("change", { bubbles: true, cancelable: true }));
         }
-    },
+    }
 
     _registerCalendarControls() {
-        this.el_jump_next?.addEventListener("click", (event) => {
+        // The calendar controls might be outside of the pattern element.
+        // Use instance scoped event listeners which are removed on destroy.
+        // Non-existing controls are ignored by ``add_event_listener``.
+        this.add_event_listener(this.el_jump_next, "click", "jump-next", (event) => {
             event.preventDefault();
             this.calendar.next();
         });
 
-        this.el_jump_prev?.addEventListener("click", (event) => {
+        this.add_event_listener(this.el_jump_prev, "click", "jump-prev", (event) => {
             event.preventDefault();
             this.calendar.prev();
         });
 
-        this.el_jump_today?.addEventListener("click", (event) => {
+        this.add_event_listener(this.el_jump_today, "click", "jump-today", (event) => {
             event.preventDefault();
             this.calendar.today();
         });
 
-        this.el_view_month?.addEventListener("click", (event) => {
+        this.add_event_listener(this.el_view_month, "click", "view-month", (event) => {
             event.preventDefault();
             this.calendar.changeView("dayGridMonth");
         });
 
-        this.el_view_week?.addEventListener("click", (event) => {
+        this.add_event_listener(this.el_view_week, "click", "view-week", (event) => {
             event.preventDefault();
             this.calendar.changeView("timeGridWeek");
         });
 
-        this.el_view_day?.addEventListener("click", (event) => {
+        this.add_event_listener(this.el_view_day, "click", "view-day", (event) => {
             event.preventDefault();
             this.calendar.changeView("timeGridDay");
         });
 
-        this.el_view_list_year?.addEventListener("click", (event) => {
-            event.preventDefault();
-            this.calendar.changeView("listYear");
-        });
+        this.add_event_listener(
+            this.el_view_list_year,
+            "click",
+            "view-list-year",
+            (event) => {
+                event.preventDefault();
+                this.calendar.changeView("listYear");
+            }
+        );
 
-        this.el_view_list_month?.addEventListener("click", (event) => {
-            event.preventDefault();
-            this.calendar.changeView("listMonth");
-        });
+        this.add_event_listener(
+            this.el_view_list_month,
+            "click",
+            "view-list-month",
+            (event) => {
+                event.preventDefault();
+                this.calendar.changeView("listMonth");
+            }
+        );
 
-        this.el_view_list_week?.addEventListener("click", (event) => {
-            event.preventDefault();
-            this.calendar.changeView("listWeek");
-        });
+        this.add_event_listener(
+            this.el_view_list_week,
+            "click",
+            "view-list-week",
+            (event) => {
+                event.preventDefault();
+                this.calendar.changeView("listWeek");
+            }
+        );
 
-        this.el_view_list_day?.addEventListener("click", (event) => {
-            event.preventDefault();
-            this.calendar.changeView("listDay");
-        });
+        this.add_event_listener(
+            this.el_view_list_day,
+            "click",
+            "view-list-day",
+            (event) => {
+                event.preventDefault();
+                this.calendar.changeView("listDay");
+            }
+        );
 
-        this.el_timezone?.addEventListener("change", (event) => {
+        this.add_event_listener(this.el_timezone, "change", "timezone", (event) => {
             event.preventDefault();
             this.calendar.setOption("timeZone", event.target.value);
         });
-    },
+    }
 
     setActiveClasses() {
         // Set active classes of UI elements.
@@ -580,7 +624,7 @@ export default Base.extend({
                 this.el_view_list_day?.classList.add("active");
                 break;
         }
-    },
+    }
 
     _viewChanged(data) {
         // Set title
@@ -599,7 +643,7 @@ export default Base.extend({
         history.replaceState(null, null, "?" + query.toString());
 
         this.setActiveClasses();
-    },
+    }
 
     async addNewEvent(info) {
         let addUrl = this.options.addUrl;
@@ -631,14 +675,20 @@ export default Base.extend({
             true
         );
 
-        await new Modal(this.mod_el, {
+        // Destroy a modal pattern of a previously added event, so that a new
+        // one can be initialized on the same element.
+        this.mod_el["pattern-modal"]?.destroy();
+        const modal = new Modal(this.mod_el, {
             url: addUrl,
             trigger: "autoload",
         });
+        await events.await_pattern_init(modal);
 
         //const mod_el = document.querySelector("#pat-modal form");
         //mod_el.addEventListener("submit", (e) => {
-        document.addEventListener("submit", async (e) => {
+        // Only handle the form of the latest added event. Registering under
+        // the same name replaces the listener of a previously added event.
+        this.add_event_listener(document, "submit", "add-new-event", async (e) => {
             const form = e.target;
             const form_data = new FormData(form);
             try {
@@ -657,5 +707,9 @@ export default Base.extend({
                 event.remove();
             }
         });
-    },
-});
+    }
+}
+
+registry.register(Pattern);
+export default Pattern;
+export { Pattern };
