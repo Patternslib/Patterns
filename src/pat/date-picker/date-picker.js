@@ -95,7 +95,7 @@ class Pattern extends BasePattern {
 
             let pat_display_time;
             if (this.options.outputFormat) {
-                const PatDisplayTime = (await import("../display-time/display-time")).default; // prettier-ignore
+                const PatDisplayTime = (await import("../display-time/display-time--implementation")).default; // prettier-ignore
                 const display_time_config = { format: this.format };
                 if (this.options.outputFormat) {
                     display_time_config["output-format"] = this.options.outputFormat;
