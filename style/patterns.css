@@ -2189,13 +2189,14 @@ See http://bgrins.github.io/spectrum/themes/ for instructions.
   border-radius: 3px;
 }
 
-.pat-datetime-picker__wrapper input[type=date],
+.pat-datetime-picker__wrapper .pat-datetime-picker__date,
+.pat-datetime-picker__wrapper .output-field,
 .pat-datetime-picker__wrapper input[type=time] {
   position: relative;
   display: inline-block;
   margin-right: 0.5em;
 }
-.pat-datetime-picker__wrapper input[type=date] {
+.pat-datetime-picker__wrapper .pat-datetime-picker__date {
   width: auto;
 }
 .pat-datetime-picker__wrapper input[type=time] {
