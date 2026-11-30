@@ -24,20 +24,19 @@ Other browser version may work too, but are not actively tested against.
 
 Make sure, you have these requirements installed:
 
-    - Node.js ( https://nodejs.org/en/ )
-    - yarn ( https://yarnpkg.com/ )
-    - make
-    - git
+- Node.js ( https://nodejs.org/ )
+- make
+- git
 
-On OSX you need `gnu-tar` instead of tar (GNU tar supports the `--transform` option).
-Please install it with e.g. `brew install gnu-tar`.
+We use [pnpm](https://pnpm.io/) as package manager.
+You don't need to install it globally - the Makefile runs it via `npx pnpm`.
 
 ## Development installation
 
-The following commands will generate a `bundle.min.js` file in the `dist` directory
+The following commands install all dependencies and build the bundle in the `dist` directory,
 which contains Patterns and all its dependencies:
 
-    git clone git://github.com/Patternslib/Patterns.git
+    git clone https://github.com/Patternslib/Patterns.git
     cd Patterns
     make
 
@@ -46,6 +45,41 @@ Alternatively, you can [download a bundle at patternslib.com](http://patternslib
 To start the development server, use `make serve` or `npx yarn start` and access the demo pages via [http://localhost:3001/](http://localhost:3001/).
 The files are watched and the bundle re-built on changes.
 You can access the bundle directly at [http://localhost:3001/bundle.min.js](http://localhost:3001/bundle.min.js).
+
+## Makefile targets
+
+The Makefile includes the shared Makefile from [@patternslib/dev](https://github.com/Patternslib/dev), which provides most of the targets.
+On a fresh checkout, run `make install` first - after that, all the shared targets are available.
+
+### User targets
+
+| Target                         | Description                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `make`, `make all`             | Build the bundle and the CSS.                                                                                    |
+| `make install`                 | Install the dependencies with pnpm and set up the commitlint `commit-msg` git hook.                              |
+| `make update`                  | Update pnpm and the dependencies on a new `dependencies-update` branch, creating separate commits for each step. |
+| `make clean-dist`              | Remove the `dist/` directory.                                                                                    |
+| `make clean`                   | Remove `dist/`, `node_modules/` and the bundle analysis files `stats.json` and `stats.html`.                     |
+| `make lint`, `make eslint`     | Lint the `src/` directory with ESLint.                                                                           |
+| `make format`, `make prettier` | Format all files with Prettier.                                                                                  |
+| `make check`, `make test`      | Run ESLint, then the Jest tests.                                                                                 |
+| `make serve`, `make start`     | Start the webpack development server on [http://localhost:3001/](http://localhost:3001/).                        |
+| `make watch`                   | Build a development bundle and rebuild it on changes.                                                            |
+| `make bundle`                  | Unlink any linked dependencies, reinstall and build the production bundle in `dist/`.                            |
+| `make build`                   | Build the bundle and the CSS.                                                                                    |
+| `make css`                     | Compile `_sass/_patterns.scss` to `style/patterns.css`.                                                          |
+| `make depends-parser`          | Regenerate the `pat-depends` expression parser from `src/lib/depends_parse.pegjs`.                               |
+| `make release-major`           | Release a new major version and update the [Patternslib.com](https://patternslib.com) website.                   |
+| `make release-minor`           | Release a new minor version and update the [Patternslib.com](https://patternslib.com) website.                   |
+| `make release-patch`           | Release a new patch version and update the [Patternslib.com](https://patternslib.com) website.                   |
+| `make prerelease-alpha`        | Release a new alpha pre-release.                                                                                 |
+| `make prerelease-beta`         | Release a new beta pre-release.                                                                                  |
+
+To create GitHub releases, add a `GITHUB_TOKEN` to a `.env` file.
+The Makefile reads `.env` automatically.
+See [release-it GitHub releases](https://github.com/release-it/release-it/blob/master/docs/github-releases.md#automated) and [GitHub tokens](https://github.com/settings/tokens).
+
+For more details, see the [@patternslib/dev README](https://github.com/Patternslib/dev).
 
 ## Layout
 
@@ -58,10 +92,8 @@ Each pattern folder contains some or all of the following files:
 - A javascript file which implements the pattern's functionality.
 - A Sass (.scss) file which provides the CSS associated with the pattern.
 
-To generate CSS files from the pattern's included Sass files, type `make all_css`
-and the css files will be generated in the same location as the Sass files.
-
-You'll need to have a Sass compiler installed.
+To compile the Sass files to `style/patterns.css`, run `make css`.
+The Sass compiler is installed with the development dependencies.
 
 ## How to demo patterns
 
@@ -95,7 +127,7 @@ The simplest way to run the tests are to use make:
 
     make check
 
-This will install all required npm and bower packages and run the tests.
+This will install all required packages, lint the code with ESLint and run the tests with Jest.
 
 ### Debugging tests
 
@@ -139,24 +171,19 @@ global settings or access otherwise hidden objects.
 | window.\_\_patternslib_mf_initialized                 | Promise provided by the Module Federation helper of `@patternslib/dev`, resolved once all remote bundles are initialized. The registry waits for it before the initial scan. | undefined |
 | window.\_\_patternslib_mf_init_timeout                | Maximum time in milliseconds the registry waits for Module Federation remotes before scanning anyway. | 5000      |
 
-### Bundle build analyzation
+### Bundle analysis
 
-https://survivejs.com/webpack/optimizing/build-analysis/
-https://formidable.com/blog/2018/finding-webpack-duplicates-with-inspectpack-plugin/
+These targets build the production bundle with webpack and analyze the resulting `stats.json`.
+`stats.json` is rebuilt when `pnpm-lock.yaml` changes.
+To force a rebuild, remove it or run `make clean`.
 
-Build the stats.json file:
+| Target                             | Description                                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `make analyze-bundle-dependencies` | Show why each package was included in the bundle, using [whybundled](https://github.com/d4rkr00t/whybundled).                                                |
+| `make analyze-bundle-treemap`      | Show the bundle as treemap, using [webpack-bundle-analyzer](https://github.com/webpack/webpack-bundle-analyzer).                                             |
+| `make analyze-bundle-sunburst`     | Render the bundle as sunburst chart into `stats.html` and open it in the browser, using [webpack-visualizer](https://github.com/jonamat/webpack-visualizer). |
 
-    yarn build:stats
-
-Check dependency tree and why which package was included:
-https://www.npmjs.com/package/whybundled
-
-    whybundled stats.json
-
-Visualize dependency tree and analyze bundle size:
-https://www.npmjs.com/package/webpack-bundle-analyzer
-
-    webpack-bundle-analyzer stats.json
+To open `stats.html` with a specific browser, pass the `OPEN` variable, e.g. `make analyze-bundle-sunburst OPEN=firefox`.
 
 ### Organisations and projects which use Patternslib
 
