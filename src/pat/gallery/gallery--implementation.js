@@ -147,7 +147,19 @@ class Pattern extends BasePattern {
         const gallery = new PhotoSwipe(pswp_el, PhotoSwipeUI, this.images, pswp_options);
         this.gallery = gallery;
 
+        // Set when the gallery is closing or destroyed. Images might finish
+        // loading afterwards and must not update the closed gallery.
+        let closed = false;
+        const on_closed = () => {
+            closed = true;
+        };
+        gallery.listen("close", on_closed);
+        gallery.listen("destroy", on_closed);
+
         const gallery_reinit_sizes_debouncer = utils.debounce(() => {
+            if (closed) {
+                return;
+            }
             gallery.updateSize(true); // reinit Items
         }, 50);
 
