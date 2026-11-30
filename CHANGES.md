@@ -19,8 +19,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     The changed page load timing of the lazily loaded patterns in
     9.12.0-alpha.3 made this happen in Ploneintranet's robot tests.
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-gallery:** Do not close an open gallery overlay when the pattern is destroyed. ([53d8ebf](https://github.com/Patternslib/Patterns/commit/53d8ebf51bde301c36cd22a7fd7a242bcf43befe))
 
     The overlay lives outside of the pattern element and is independent of
@@ -33,8 +31,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     This fixes a regression from 9.12.0-alpha.3.
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-gallery:** Do not update a closed gallery when an image loads late. ([1557533](https://github.com/Patternslib/Patterns/commit/1557533c4202d1febfcd872fdcf885ce83e3f7eb))
 
     For images with unknown sizes, the gallery loads the image to get its
@@ -43,8 +39,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     instance and threw a TypeError.
 
     The size update is now skipped once the gallery is closing or destroyed.
-
-    Assisted-by: Claude Opus 5.5
 
 ## [9.12.0-alpha.3](https://github.com/Patternslib/Patterns/compare/9.12.0-alpha.2...9.12.0-alpha.3) (2026-11-30)
 
@@ -58,8 +52,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **core lazy-pattern:** Add lazily loaded patterns. ([4f0706f](https://github.com/Patternslib/Patterns/commit/4f0706ff8c279aec5847402b4f5874cf26916c23))
 
     create_lazy_pattern returns a placeholder pattern class, which can be
@@ -71,8 +63,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 ### Bug Fixes
 
 - **pat-form-state:** Do not bundle the pat-modal implementation eagerly. ([0654be5](https://github.com/Patternslib/Patterns/commit/0654be535ed7896807d216497770fa25a4502b9d))
@@ -83,8 +73,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-subform:** Do not submit the surrounding form on Enter in auto-submit subforms. ([7f71942](https://github.com/Patternslib/Patterns/commit/7f71942f8298031b5d1d141914a1ba9d5a652b76))
 
     Pressing Enter in an input of a pat-subform with pat-autosubmit submitted
@@ -93,16 +81,12 @@ See the [history](./docs/history/index.md) for older changelog entries.
     subform is submitted. Subforms without pat-autosubmit keep the browser's
     behavior.
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-toggle:** Remove the non-functional Enter key handler. ([99e7f20](https://github.com/Patternslib/Patterns/commit/99e7f2055d95867f703063905beffa17a25da681))
 
     The keypress handler compared the key code with the string "13" and never
     fired. It is removed instead of fixed: buttons and links already activate on
     Enter natively, and an additional click would toggle twice and could submit
     a form twice.
-
-    Assisted-by: Claude Opus 5.5
 
 ### Technical Changes
 
@@ -111,16 +95,16 @@ See the [history](./docs/history/index.md) for older changelog entries.
     pat-auto-scale is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The window resize listener is instance scoped and removed on destroy.
+  - The window resize listener is instance scoped and removed on destroy.
       Before, it was never removed and kept rescaling removed elements.
 
-    - The jQuery pat-update listener on the document is namespaced per instance
+  - The jQuery pat-update listener on the document is namespaced per instance
       and removed on destroy. Before, all instances shared the `.autoscale`
       namespace.
 
-    - Pending debounced rescales are not run anymore after destroy.
+  - Pending debounced rescales are not run anymore after destroy.
 
-    - Add tests.
+  - Add tests.
 
     Fix: in browsers without CSS `zoom` support the scale method was not forced,
     because `force_method` was set after the method option had already been
@@ -130,8 +114,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     class. The static `init` method was removed, use `new Pattern(el)`.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-auto-submit:** Load the pattern implementation lazily. ([1271d0a](https://github.com/Patternslib/Patterns/commit/1271d0ac787f573665d5f6cb29f8e41b8956bcdb))
 
@@ -147,23 +129,21 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-auto-submit:** Migrate to a class based pattern. ([b2be468](https://github.com/Patternslib/Patterns/commit/b2be468ee17616559e91c415be2d9051a976a896))
 
     pat-auto-submit is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The input-change-delayed listeners on the element and on contained
+  - The input-change-delayed listeners on the element and on contained
       subforms are pattern instance scoped and removed on destroy.
 
-    - The jQuery handlers for input-change, input-defocus, pat-update and
+  - The jQuery handlers for input-change, input-defocus, pat-update and
       patterns-injected are removed on destroy, as are the handlers installed by
       the input-change-events helper.
 
-    - A pending delayed submit is cancelled on destroy.
+  - A pending delayed submit is cancelled on destroy.
 
-    - Nested auto-submit elements which share a subform submit it only once.
+  - Nested auto-submit elements which share a subform submit it only once.
       The internal input-change-delayed event is now stopped with
       stopImmediatePropagation.
 
@@ -177,8 +157,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     `events.await_pattern_init`, which now happens asynchronously.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-auto-suggest:** Load the pattern implementation lazily. ([c3ab0e9](https://github.com/Patternslib/Patterns/commit/c3ab0e9f9723e85cb0a85a5621937c93c9a3da4b))
 
@@ -194,24 +172,22 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-auto-suggest:** Migrate to a class based pattern. ([975be93](https://github.com/Patternslib/Patterns/commit/975be93958b90130b18d5306b3a1b826a8c89f7c))
 
     pat-auto-suggest is now based on BasePattern and gets destroyed
     automatically when its element is removed from the document:
 
-    - Select2 is destroyed on destroy. Pending debounced AJAX search responses
+  - Select2 is destroyed on destroy. Pending debounced AJAX search responses
       are ignored after destroy - Select2 does not cancel them and would throw
       on its removed DOM.
 
-    - The jQuery listeners on the element (select2-close, select2-blur, change)
+  - The jQuery listeners on the element (select2-close, select2-blur, change)
       and on a surrounding pat-depends element use an instance specific
       namespace and are removed on destroy. Before, the old destroy method
       removed the `.pat-autosuggest` namespace, which none of the listeners
       used, and the pat-depends listener was never removed.
 
-    - Initialization stops if the pattern was destroyed while loading Select2.
+  - Initialization stops if the pattern was destroyed while loading Select2.
 
     Fix: clear all auto-suggest inputs of a form on reset. The form reset
     listener was registered under one global id per form, so each
@@ -225,21 +201,19 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-breadcrumbs:** Migrate to a class based pattern. ([b1e1ad1](https://github.com/Patternslib/Patterns/commit/b1e1ad1b7cd9d8418090b94728f8caa47ac5b9f2))
 
     pat-breadcrumbs is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The window resize listener is pattern instance scoped and removed on
+  - The window resize listener is pattern instance scoped and removed on
       destroy. Before, it was never removed and kept recalculating removed
       breadcrumbs.
 
-    - The pat-breadcrumbs-changed and shift control click handlers are removed
+  - The pat-breadcrumbs-changed and shift control click handlers are removed
       and running animations are stopped on destroy.
 
-    - Add tests.
+  - Add tests.
 
     Breaking change for JavaScript users: the default export is now the pattern
     class instead of a plain object with an `init($el)` function. The resize
@@ -247,8 +221,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     `$(window).trigger("resize")`.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-bumper:** Load the pattern implementation lazily. ([55cea82](https://github.com/Patternslib/Patterns/commit/55cea82025ccb50145980398949a06b95c9dea68))
 
@@ -264,8 +236,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-calendar:** Load the pattern implementation lazily. ([a29a84b](https://github.com/Patternslib/Patterns/commit/a29a84b054bce6576aae5402dfb2794032dd80d5))
 
     The pattern implementation moved to calendar--implementation.js and is loaded
@@ -280,22 +250,20 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-calendar:** Migrate to a class based pattern. ([36496e2](https://github.com/Patternslib/Patterns/commit/36496e2e1636200bcc46657d0398825441d2f792))
 
     pat-calendar is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The listeners on the calendar controls, the category controls and the
+  - The listeners on the calendar controls, the category controls and the
       timezone select are pattern instance scoped and removed on destroy. These
       controls can be outside of the calendar element.
 
-    - The FullCalendar instance is destroyed and a pending category filter timer
+  - The FullCalendar instance is destroyed and a pending category filter timer
       is cleared on destroy. The calendar is not rendered if the pattern was
       destroyed while loading its dependencies.
 
-    - Adding events: the modal is created with the class based pat-modal and
+  - Adding events: the modal is created with the class based pat-modal and
       awaited properly. A modal from a previously added event is destroyed
       first, so that a new one can be opened on the same element.
 
@@ -309,8 +277,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     `new Pattern(el)` instead.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-carousel:** Load the pattern implementation lazily. ([8b9c6b4](https://github.com/Patternslib/Patterns/commit/8b9c6b4988a8bc2ab4ff4ce4b4ef04084e05e78e))
 
@@ -326,29 +292,27 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-carousel:** Migrate to a class based pattern. ([a761549](https://github.com/Patternslib/Patterns/commit/a761549147083ebcdefdcc09962e99eceac8071d))
 
     pat-carousel is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - Slick is unslicked on destroy, which removes its window resize and
+  - Slick is unslicked on destroy, which removes its window resize and
       orientationchange listeners and the autoplay timer.
 
-    - The media loaded listeners are removed and pending debounced
+  - The media loaded listeners are removed and pending debounced
       repositionings are not run anymore after destroy.
 
-    - Panel link click handlers are instance scoped and removed on destroy.
+  - Panel link click handlers are instance scoped and removed on destroy.
 
     Fixes for two documented features which never worked:
 
-    - Panel links (`<a href="#panel-id">`) jump to that panel and get a
+  - Panel links (`<a href="#panel-id">`) jump to that panel and get a
       `current` class. The panel ids are read before slick restructures the DOM,
       the click calls `slickGoTo` and `current` is updated on slick's
       `afterChange` event.
 
-    - Lazy loading via `data-src`: it is now converted to slick's `data-lazy`,
+  - Lazy loading via `data-src`: it is now converted to slick's `data-lazy`,
       so slick's on-demand lazy loading handles it.
 
     Breaking change for JavaScript users: the default export is now the pattern
@@ -358,31 +322,27 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-checklist:** Migrate to a class based pattern. ([01520f2](https://github.com/Patternslib/Patterns/commit/01520f2d980a70225636a452e094e9878edf9a4a))
 
     pat-checklist is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The click handlers on the select/deselect/toggle buttons and the change
+  - The click handlers on the select/deselect/toggle buttons and the change
       handler are pattern instance scoped and removed on destroy. This also
       fixes global buttons (`select: #id`) shared by multiple pat-checklist
       instances. Before, the instances replaced each other's handler and only
       one of them reacted.
 
-    - The `patterns-injected` handler is removed on destroy. Before, destroy
+  - The `patterns-injected` handler is removed on destroy. Before, destroy
       tried to remove the misspelled `patterns_injected` event.
 
-    - Pending debounced updates are not run anymore after destroy.
+  - Pending debounced updates are not run anymore after destroy.
 
     Breaking change for JavaScript users: the default export is now the pattern
     class. The jQuery plugin and the static `init` method were removed. Use
     `new Pattern(el)` instead.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-clone:** Load the pattern implementation lazily. ([cfd524a](https://github.com/Patternslib/Patterns/commit/cfd524a70ed42cb20db13c70d2af81321fe4e82a))
 
@@ -398,14 +358,12 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-clone:** Migrate to a class based pattern. ([8959352](https://github.com/Patternslib/Patterns/commit/8959352e11080cb347a348d7c64ecd06a01d8b3f))
 
     pat-clone is now based on BasePattern and gets destroyed automatically when
     its element is removed from the document:
 
-    - The click handlers on the clone triggers, which can be anywhere in the
+  - The click handlers on the clone triggers, which can be anywhere in the
       document, and on the remove buttons are pattern instance scoped and
       removed on destroy. When a clone is removed, the handlers within it are
       removed too.
@@ -421,14 +379,12 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-close-panel:** Migrate to a class based pattern. ([d044560](https://github.com/Patternslib/Patterns/commit/d044560d4ecf5d08e5bb1a196072bb489946f9bc))
 
     pat-close-panel is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The click listener and the close-panel listener on a surrounding dialog
+  - The click listener and the close-panel listener on a surrounding dialog
       are pattern instance scoped and removed on destroy. Before, the dialog
       listener was registered under one shared id per dialog.
 
@@ -437,8 +393,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     `new Pattern(el)` instead.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-colour-picker:** Migrate to a class based pattern. ([e0a7e49](https://github.com/Patternslib/Patterns/commit/e0a7e491457b97842ea2cd8cae63aad361254a0a))
 
@@ -456,8 +410,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-date-picker:** Load the pattern implementation lazily. ([5d4569d](https://github.com/Patternslib/Patterns/commit/5d4569d0a0db1cc2460752c0261215dea71c53dc))
 
     The pattern implementation moved to date-picker--implementation.js and is loaded
@@ -472,28 +424,26 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-date-picker:** Migrate to a class based pattern. ([5e8a395](https://github.com/Patternslib/Patterns/commit/5e8a395a997740520d19e24027f10fcc46341a27))
 
     pat-date-picker is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The Pikaday instance is destroyed on destroy, which removes its calendar
+  - The Pikaday instance is destroyed on destroy, which removes its calendar
       from the document body and its document listeners. Before, the calendar
       was never removed.
 
-    - The change listeners on the `after` reference inputs are pattern instance
+  - The change listeners on the `after` reference inputs are pattern instance
       scoped and removed on destroy. Before, they were never removed and kept
       updating removed date pickers.
 
-    - The label click suppression listener is pattern instance scoped. Before it
+  - The label click suppression listener is pattern instance scoped. Before it
       was registered under a global id.
 
-    - No Pikaday instance is created if the pattern was destroyed while loading
+  - No Pikaday instance is created if the pattern was destroyed while loading
       its dependencies.
 
-    - With `output-format`, the initialization now waits for the
+  - With `output-format`, the initialization now waits for the
       pat-display-time instance to be initialized, before adding the clear
       button and the placeholder. The pattern's init event is thrown after that.
 
@@ -503,8 +453,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     use the parser's option names (e.g. "output-format", not "outputFormat").
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-datetime-picker:** Load the pattern implementation lazily. ([7f29b3c](https://github.com/Patternslib/Patterns/commit/7f29b3c1638fd670d10771e5b230a6ed8c9c2bdd))
 
@@ -520,20 +468,18 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-datetime-picker:** Migrate to a class based pattern. ([5f0d56d](https://github.com/Patternslib/Patterns/commit/5f0d56d1150011f38cf9ec8a26134c15aa78453b))
 
     pat-datetime-picker is now based on BasePattern and gets destroyed
     automatically when its element is removed from the document:
 
-    - The internal pat-date-picker instance is destroyed on destroy, which also
+  - The internal pat-date-picker instance is destroyed on destroy, which also
       removes its Pikaday calendar.
 
-    - The change listeners on the `after` reference inputs are pattern instance
+  - The change listeners on the `after` reference inputs are pattern instance
       scoped and removed on destroy. Before, they were never removed.
 
-    - Initialization stops if the pattern was destroyed while loading its
+  - Initialization stops if the pattern was destroyed while loading its
       dependencies.
 
     Breaking change for JavaScript users: the default export is now the pattern
@@ -541,8 +487,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     `new Pattern(el, options)` instead.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-display-time:** Load the pattern implementation lazily. ([811ea3e](https://github.com/Patternslib/Patterns/commit/811ea3edfb37feec7cf23ad80d7530588801cf21))
 
@@ -557,8 +501,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     display-time--implementation.js to use the pattern class or the parser directly.
 
     Ref: ADR 0010
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-display-time:** Migrate to a class based pattern. ([13c1cee](https://github.com/Patternslib/Patterns/commit/13c1cee0f9d11ba0d52d20c94d2c92520949c665))
 
@@ -578,23 +520,21 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-expandable-tree:** Migrate to a class based pattern. ([6109891](https://github.com/Patternslib/Patterns/commit/61098910fc406bb113721afc2b4a8bff9cb2d2cc))
 
     pat-expandable is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The click listeners on the folder toggles are pattern instance scoped and
+  - The click listeners on the folder toggles are pattern instance scoped and
       removed on destroy.
 
-    - Content is loaded via the `load_content(folder)` method of the pattern
+  - Content is loaded via the `load_content(folder)` method of the pattern
       instance instead of going through the jQuery plugin.
 
-    - The parser reads the options from the folder elements, so it stays a
+  - The parser reads the options from the folder elements, so it stays a
       module level parser and is not set as static parser.
 
-    - Add tests.
+  - Add tests.
 
     Breaking change for JavaScript users: the default export is now the pattern
     class. The jQuery plugin `$.fn.patExpandable` / `$.fn.patternExpandable` and
@@ -604,19 +544,17 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-form-state:** Migrate to a class based pattern. ([3589848](https://github.com/Patternslib/Patterns/commit/3589848789f584d7c21cc9780d2fd8e92001500e))
 
     pat-form-state was a plain object pattern and is now based on BasePattern.
     It gets destroyed automatically when its form is removed from the document:
 
-    - On destroy, the input-change-events handlers and the form's
+  - On destroy, the input-change-events handlers and the form's
       pat-form-state event handlers are removed.
 
-    - The error dialog is opened with the class based pat-modal.
+  - The error dialog is opened with the class based pat-modal.
 
-    - Add tests.
+  - Add tests.
 
     Fix a missing import: input-change-events needs the findInclusive jQuery
     extension, which was only available if another pattern had loaded
@@ -628,8 +566,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     instead of jQuery event handlers.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-forward:** Migrate to a class based pattern. ([68e9bae](https://github.com/Patternslib/Patterns/commit/68e9bae59503f12824bb53eae30c957479949342))
 
@@ -644,18 +580,16 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-fullscreen:** Migrate to a class based pattern. ([b5dd85e](https://github.com/Patternslib/Patterns/commit/b5dd85e61827d1cf9c7580bd55dc56ce10185c90))
 
     pat-fullscreen and pat-fullscreen-close are now based on BasePattern and get
     destroyed automatically when their element is removed from the document:
 
-    - The click handlers are instance scoped and removed on destroy. The click
+  - The click handlers are instance scoped and removed on destroy. The click
       handler is now a native event listener, which also works for links when
       the click is triggered via jQuery.
 
-    - The screenfull change handler for the exit button is removed on destroy.
+  - The screenfull change handler for the exit button is removed on destroy.
 
     Fix: with `close-button: show`, every fullscreen request added another
     screenfull change handler and never removed it. On later changes the old
@@ -668,8 +602,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     methods were removed. Use `new Pattern(el)`.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-gallery:** Load the pattern implementation lazily. ([e77bd36](https://github.com/Patternslib/Patterns/commit/e77bd368b3b251fe18e3ea048bc41c74f07e75d1))
 
@@ -685,19 +617,17 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-gallery:** Migrate to a class based pattern. ([16b1864](https://github.com/Patternslib/Patterns/commit/16b1864440f504cd57f1d2a07dfc31ccbc6bc5e7))
 
     pat-gallery is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The MutationObserver watching for new items is disconnected on destroy.
+  - The MutationObserver watching for new items is disconnected on destroy.
 
-    - The click handlers on the gallery items are instance scoped and removed on
+  - The click handlers on the gallery items are instance scoped and removed on
       destroy.
 
-    - An open PhotoSwipe overlay is closed on destroy. The overlay lives outside
+  - An open PhotoSwipe overlay is closed on destroy. The overlay lives outside
       of the pattern element and stayed open before.
 
     The `images` list is now an instance property, not shared on the prototype
@@ -713,8 +643,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-image-crop:** Load the pattern implementation lazily. ([3d933d6](https://github.com/Patternslib/Patterns/commit/3d933d6c9e28976206a021250a4d13f21b6edc4e))
 
     The pattern implementation moved to image-crop--implementation.js and is loaded
@@ -729,16 +657,14 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-image-crop:** Migrate to a class based pattern. ([99c1616](https://github.com/Patternslib/Patterns/commit/99c1616a7d23ba5638b941605e5b3d4890b10af9))
 
     pat-image-crop is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The Jcrop instance is destroyed on destroy.
+  - The Jcrop instance is destroyed on destroy.
 
-    - If the pattern is destroyed before the image is loaded, Jcrop is not set
+  - If the pattern is destroyed before the image is loaded, Jcrop is not set
       up anymore.
 
     The preview, form, inputs and the Jcrop API are now stored on the pattern
@@ -754,8 +680,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     without the former `data` argument.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-markdown:** Load the pattern implementation lazily. ([90dfcdb](https://github.com/Patternslib/Patterns/commit/90dfcdb0ff979d290fc61fc7289463aeb9e89d98))
 
@@ -777,8 +701,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-masonry:** Load the pattern implementation lazily. ([73b4dc6](https://github.com/Patternslib/Patterns/commit/73b4dc6996be5a607da9861e09e571519418e819))
 
     The pattern implementation moved to masonry--implementation.js and is loaded
@@ -793,23 +715,21 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-masonry:** Migrate to a class based pattern. ([c71d8dc](https://github.com/Patternslib/Patterns/commit/c71d8dcc23084fdd7d26855019e18a8786e03208))
 
     pat-masonry is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The MutationObserver on document.body is disconnected on destroy. Before,
+  - The MutationObserver on document.body is disconnected on destroy. Before,
       it was never disconnected and kept re-layouting removed elements.
 
-    - The media loaded listeners and the wait for images are aborted on destroy.
+  - The media loaded listeners and the wait for images are aborted on destroy.
 
-    - The jQuery patterns-injected and pat-update handlers are namespaced per
+  - The jQuery patterns-injected and pat-update handlers are namespaced per
       instance and removed on destroy. Pending debounced updates and layouts are
       not run anymore after destroy.
 
-    - The Masonry instance is destroyed, which removes its window resize
+  - The Masonry instance is destroyed, which removes its window resize
       listener.
 
     Nested pat-masonry instances are now looked up via `el["pattern-masonry"]`
@@ -822,8 +742,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-menu:** Migrate to a class based pattern. ([6f2d017](https://github.com/Patternslib/Patterns/commit/6f2d01761158538194e83afd90320fb068067105))
 
     pat-menu is now based on BasePattern and gets destroyed automatically when
@@ -832,14 +750,14 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Fixes:
 
-    - The options are read from `data-pat-menu`. Before, the parser was wrongly
+  - The options are read from `data-pat-menu`. Before, the parser was wrongly
       named "fullscreen" and read `data-pat-fullscreen`.
 
-    - The `open` and `closed` classes are set on the menu items and not on the
+  - The `open` and `closed` classes are set on the menu items and not on the
       hovered descendant elements. A parent item now closes together with its
       sub items when the pointer leaves it.
 
-    - Opening a menu item only closes its open siblings. Before, the whole menu
+  - Opening a menu item only closes its open siblings. Before, the whole menu
       was closed, which also closed the parent item when moving between sub
       items.
 
@@ -848,8 +766,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     method.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-minimalpattern:** Migrate to a class based pattern. ([ee16082](https://github.com/Patternslib/Patterns/commit/ee160823a9ec708cc1af6c6deaf8885a72ab3b32))
 
@@ -863,8 +779,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     `new Pattern(el)` instead.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-modal:** Load the pattern implementation lazily. ([ae246b3](https://github.com/Patternslib/Patterns/commit/ae246b337f67b377fadd027f42100aec88a6a9e5))
 
@@ -880,29 +794,27 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-modal:** Migrate to a class based pattern. ([4bf9ab0](https://github.com/Patternslib/Patterns/commit/4bf9ab016da0103b66244ff70aa12a3f7efba433))
 
     pat-modal is now based on BasePattern and gets destroyed automatically when
     its element is removed from the document:
 
-    - The document keyup and click listeners and the window resize listener are
+  - The document keyup and click listeners and the window resize listener are
       pattern instance scoped and removed on destroy. Before, closing one modal
       removed the keyup/click listeners of all modals, and the resize and
       reposition listeners were never removed and kept resizing removed modals.
 
-    - The jQuery listeners for pat-inject-content-loaded, patterns-injected and
+  - The jQuery listeners for pat-inject-content-loaded, patterns-injected and
       pat-update use an instance scoped namespace and are removed on destroy.
       Pending debounced resizes are not run after destroy.
 
-    - Closing the modal is now done by the new close() method. It can only run
+  - Closing the modal is now done by the new close() method. It can only run
       once, removes the modal and destroys the pattern. destroy() itself only
       cleans up. If an open modal is removed by other means, e.g. replaced by an
       injection, the modal-active and modal-panel classes are removed from the
       body as well.
 
-    - The options of the injection trigger are still merged in. The trigger is
+  - The options of the injection trigger are still merged in. The trigger is
       now taken as the constructor's third argument.
 
     Fix the "closing: outside" option: before, any click anywhere, including
@@ -915,8 +827,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     anymore.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-navigation:** Load the pattern implementation lazily. ([8ab08bb](https://github.com/Patternslib/Patterns/commit/8ab08bb9a18936575a1db4b3e794875595db9dc0))
 
@@ -932,8 +842,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-notification:** Load the pattern implementation lazily. ([f35d58b](https://github.com/Patternslib/Patterns/commit/f35d58bb6862e4abe4be351a4d52f24668337424))
 
     The pattern implementation moved to notification--implementation.js and is loaded
@@ -948,18 +856,16 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-notification:** Migrate to a class based pattern. ([a55da57](https://github.com/Patternslib/Patterns/commit/a55da57affcf24f88d42f35d490261d5aafc2195))
 
     pat-notification is now based on BasePattern and gets destroyed
     automatically when its element is removed from the document:
 
-    - The healing timer of the notification panel is stopped on destroy.
+  - The healing timer of the notification panel is stopped on destroy.
       Notifications created via injection do not depend on the triggering
       element and keep healing on their own.
 
-    - The pat-inject-success listener on injection triggers is pattern instance
+  - The pat-inject-success listener on injection triggers is pattern instance
       scoped.
 
     Fix duplicate ids: every notification panel got the id "pat-notification-1",
@@ -972,20 +878,18 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-push:** Migrate to a class based pattern. ([902d94a](https://github.com/Patternslib/Patterns/commit/902d94a697f3f0ac57d888bda672f4976b2e76b7))
 
     pat-push is now based on BasePattern and gets destroyed automatically when
     its element is removed from the document:
 
-    - The `push` event listener on the body is pattern instance scoped and
+  - The `push` event listener on the body is pattern instance scoped and
       removed on destroy. Before, it was never removed and kept injecting into
       removed elements.
 
-    - Content fetched after destroy is not injected anymore.
+  - Content fetched after destroy is not injected anymore.
 
-    - Add tests.
+  - Add tests.
 
     Fix: the desktop notification permission was requested even if it was
     already granted or denied, because the permission was checked with the `in`
@@ -998,24 +902,20 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-scroll-box:** Migrate to a class based pattern. ([65db82e](https://github.com/Patternslib/Patterns/commit/65db82e98b5a60c4ee21b5cf8dddac22821303e1))
 
     pat-scroll-box is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The scroll listener is instance scoped and removed on destroy.
+  - The scroll listener is instance scoped and removed on destroy.
 
-    - The pending scroll stop timeout is cleared on destroy, and an animation
+  - The pending scroll stop timeout is cleared on destroy, and an animation
       frame queued before destroy doesn't update the classes anymore.
 
     Breaking change for JavaScript users: the default export is now the pattern
     class. The static `init` method was removed, use `new Pattern(el)`.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-scroll-marker:** Load the pattern implementation lazily. ([8092bbb](https://github.com/Patternslib/Patterns/commit/8092bbbb0e2036f3b0d25af80585202d7fb60b9b))
 
@@ -1031,24 +931,22 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-selectbox:** Migrate to a class based pattern. ([12ff4e6](https://github.com/Patternslib/Patterns/commit/12ff4e660ed2d82f848b0ee6183e56588365d414))
 
     pat-selectbox is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The form reset listener is pattern instance scoped and removed on
+  - The form reset listener is pattern instance scoped and removed on
       destroy. The marker on the element which prevented binding the reset
       listener twice is gone, so the pattern also handles form resets after
       re-initialization.
 
-    - The jQuery change listeners on the select elements use an instance
+  - The jQuery change listeners on the select elements use an instance
       specific namespace and are removed on destroy. Before, the old destroy
       method only removed listeners on the pattern element, not on the
       contained selects.
 
-    - A pending delayed update after a form reset is cancelled on destroy.
+  - A pending delayed update after a form reset is cancelled on destroy.
 
     Breaking change for JavaScript users: the default export is now the pattern
     class. The jQuery plugin and the static `init` method were removed. Use
@@ -1056,33 +954,31 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-slides:** Migrate to a class based pattern. ([dd88591](https://github.com/Patternslib/Patterns/commit/dd885915473d15768d33ae07c252bcc1a5b6c617))
 
     pat-slides is now based on BasePattern and gets destroyed automatically when
     its element is removed from the document:
 
-    - A running presentation is stopped on destroy, which removes its global
+  - A running presentation is stopped on destroy, which removes its global
       keydown, touchstart and resize listeners.
 
-    - The SlideDisplay and SlideHide listeners are instance scoped.
+  - The SlideDisplay and SlideHide listeners are instance scoped.
 
-    - Slides are rescanned when content is injected into the slideshow (composed
+  - Slides are rescanned when content is injected into the slideshow (composed
       injection). This listener is scoped to the pattern element and removed on
       destroy. It replaces a global document listener and a `destroy` event
       hook, neither of which worked.
 
     Fixes:
 
-    - pat-slides threw a TypeError on every page, because the plain object
+  - pat-slides threw a TypeError on every page, because the plain object
       pattern used `this.el`, which was undefined there.
 
-    - The `?slides=` URL filter crashed, because a string was passed instead of
+  - The `?slides=` URL filter crashed, because a string was passed instead of
       an array. It now uses `searchParams.getAll()`, which also supports the
       documented repeated `slides=` parameters.
 
-    - Rescanning after injection never happened, because the handler used the
+  - Rescanning after injection never happened, because the handler used the
       wrong `this`.
 
     Breaking change for JavaScript users: the default export is now the pattern
@@ -1092,8 +988,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     `_remove_slides(ids)` now works on the pattern element.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-sortable:** Load the pattern implementation lazily. ([20cc75f](https://github.com/Patternslib/Patterns/commit/20cc75f6899a3674d9e4642e9ddc130651971c9b))
 
@@ -1109,27 +1003,25 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-sortable:** Migrate to a class based pattern. ([9e73a09](https://github.com/Patternslib/Patterns/commit/9e73a096ad28b2400b22676882f359816ef6f060))
 
     pat-sortable is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The click, dragstart and dragend listeners on the sort handles are pattern
+  - The click, dragstart and dragend listeners on the sort handles are pattern
       instance scoped and removed on destroy.
 
-    - The pat-update and patterns-injected handlers use an instance specific
+  - The pat-update and patterns-injected handlers use an instance specific
       jQuery namespace and are removed on destroy, together with drag handlers
       of a drag operation in progress.
 
     Fixes:
 
-    - A sortable ignores the handles of nested sortables now. Before, the outer
+  - A sortable ignores the handles of nested sortables now. Before, the outer
       sortable took over the drag handling of the nested sortable's handles and
       did not add a handle to its own items when the nested list had handles.
 
-    - The drop callback can be passed as option from JavaScript. Before, the
+  - The drop callback can be passed as option from JavaScript. Before, the
       options were always re-parsed from the markup only, which cannot express
       a function.
 
@@ -1139,25 +1031,23 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-subform:** Migrate to a class based pattern. ([8e14ecd](https://github.com/Patternslib/Patterns/commit/8e14ecd919e4a5344360b61296ede086325c069e))
 
     pat-subform is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The submit listener on the subform, the keyboard listeners on its inputs
+  - The submit listener on the subform, the keyboard listeners on its inputs
       and the click listeners on its submit buttons are pattern instance scoped
       and removed on destroy. They were jQuery handlers before and were never
       removed.
 
     Fixes:
 
-    - Pressing return in an input of an auto-submit subform submitted the
+  - Pressing return in an input of an auto-submit subform submitted the
       subform three times, once each for keydown, keypress and keyup. Only
       keydown is handled now.
 
-    - When a child element of a submit button was clicked (e.g. an icon), the
+  - When a child element of a submit button was clicked (e.g. an icon), the
       formaction attribute was looked up on that child and ignored. The button
       itself is used now.
 
@@ -1167,8 +1057,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     events triggered with jQuery's `trigger("keydown")`.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-switch:** Migrate to a class based pattern. ([99b2f3b](https://github.com/Patternslib/Patterns/commit/99b2f3b641b1c517f6460171f7082105fcbe20f0))
 
@@ -1189,8 +1077,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-syntax-highlight:** Load the pattern implementation lazily. ([694a4fb](https://github.com/Patternslib/Patterns/commit/694a4fbcd36fe2e7087f40218b815b898bb18189))
 
     The pattern implementation moved to syntax-highlight--implementation.js and is loaded
@@ -1205,21 +1091,19 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0010
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-tabs:** Migrate to a class based pattern. ([2e1ce08](https://github.com/Patternslib/Patterns/commit/2e1ce08ddfd87b0fc659aec501c02aadca546124))
 
     pat-tabs is now based on BasePattern and gets destroyed automatically when
     its element is removed from the document:
 
-    - The ResizeObserver is disconnected on destroy.
+  - The ResizeObserver is disconnected on destroy.
 
-    - The `pat-update` handler on the body uses an instance specific jQuery
+  - The `pat-update` handler on the body uses an instance specific jQuery
       namespace and is removed on destroy. Before, it was never removed and kept
       adjusting removed tabs. Handlers of other pat-tabs instances are not
       affected.
 
-    - Pending debounced adjustments and running adjustment loops stop after
+  - Pending debounced adjustments and running adjustment loops stop after
       destroy.
 
     Breaking change for JavaScript users: the default export is now the pattern
@@ -1228,20 +1112,18 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-toggle:** Migrate to a class based pattern. ([9aa3258](https://github.com/Patternslib/Patterns/commit/9aa3258344d4c776089bc46eafee9c25519e5b56))
 
     pat-toggle is now based on BasePattern and gets destroyed automatically when
     its element is removed from the document:
 
-    - The options are parsed by BasePattern with `parser_multiple = true`, so
+  - The options are parsed by BasePattern with `parser_multiple = true`, so
       multiple toggles separated by `&&` keep working.
 
-    - The stored state (`store: local|session`) is still restored synchronously
+  - The stored state (`store: local|session`) is still restored synchronously
       during initialization.
 
-    - The event handlers on the element are removed on destroy and pending
+  - The event handlers on the element are removed on destroy and pending
       debounced toggles are not run anymore after destroy. The handlers stay
       jQuery based so that events triggered via jQuery are still handled.
 
@@ -1250,8 +1132,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     method. `ClassToggler`, `AttributeToggler` and `parser` are still exported.
 
     Ref: ADR 0009
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-zoom:** Migrate to a class based pattern. ([2789538](https://github.com/Patternslib/Patterns/commit/27895388750a8b41fe9cf1e508104fe01ece614a))
 
@@ -1266,19 +1146,13 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0009
 
-    Assisted-by: Claude Opus 5.5
-
 ### Maintenance
 
 - **Build:** Let pnpm install the latest version of any @patternslib/* packages, which we control by our own. ([963fd18](https://github.com/Patternslib/Patterns/commit/963fd180f8388015a4f434c5a2e91f884661f892))
 - **Build:** Remove obsolete build:stats script. This is now done by a Makefile target. ([2731309](https://github.com/Patternslib/Patterns/commit/2731309beb9c0410e0f318564d2a8633a2c50c4b))
 - **docs:** Add ADR 0009 on migrating patterns to BasePattern. ([29bfc7f](https://github.com/Patternslib/Patterns/commit/29bfc7ff3b319e928dcf49395326b68b99a1db53))
 
-    Assisted-by: Claude Opus 5.5
-
 - **docs:** Add ADR 0010 on lazily loaded pattern implementations. ([dc66ebf](https://github.com/Patternslib/Patterns/commit/dc66ebfe20afc5f47f3c1dc848798d824796ee39))
-
-    Assisted-by: Claude Opus 5.5
 
 - **docs:** Document the Makefile targets and update the bundle analysis section. ([a8f4942](https://github.com/Patternslib/Patterns/commit/a8f494237211f2e4c4d6326def1346b9c8972b70))
 - **pat-markdown, pat-tooltip:** Support lazily loaded patterns from the registry. ([fb32514](https://github.com/Patternslib/Patterns/commit/fb325143e0c349b0c7c2df6b73025969dbfec4e4))
@@ -1289,8 +1163,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     Promise of the pattern instance.
 
     Ref: ADR 0010
-
-    Assisted-by: Claude Opus 5.5
 
 - Update dependencies. ([ce6b491](https://github.com/Patternslib/Patterns/commit/ce6b491f27f95d5bc1a8371f89ce5575b125557b))
 - Update pnpm. ([55b7d33](https://github.com/Patternslib/Patterns/commit/55b7d337ee150fcc5fa45954fa8baee04562655b))
@@ -1322,13 +1194,9 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0008
 
-    Assisted-by: Claude Opus 5.5
-
 ### Maintenance
 
 - **docs:** Add ADR 0008 on own and group errors in pat-validation. ([0896e4f](https://github.com/Patternslib/Patterns/commit/0896e4faafe7fda693abe4e11bb1eaf50b2ad509))
-
-    Assisted-by: Claude Opus 5.5
 
 ## [9.12.0-alpha.1](https://github.com/Patternslib/Patterns/compare/9.12.0-alpha.0...9.12.0-alpha.1) (2026-11-28)
 
@@ -1339,20 +1207,18 @@ See the [history](./docs/history/index.md) for older changelog entries.
     pat-equaliser is now based on BasePattern and gets destroyed automatically
     when its element is removed from the document:
 
-    - The window resize and the image load/error listeners are pattern instance
+  - The window resize and the image load/error listeners are pattern instance
       scoped and removed on destroy. Before, the resize listener was never
       removed and kept updating removed elements.
 
-    - The MutationObserver is disconnected on destroy. This replaces the manual
+  - The MutationObserver is disconnected on destroy. This replaces the manual
       checks for the element still being connected.
 
-    - Pending debounced updates are not run anymore after destroy.
+  - Pending debounced updates are not run anymore after destroy.
 
     Breaking change for JavaScript users: the default export is now the pattern
     class. The `equaliser._update(container)` function was replaced by the
     `update()` method of the pattern instance.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 ### Features
 
@@ -1367,16 +1233,12 @@ See the [history](./docs/history/index.md) for older changelog entries.
     Note: destroy() is not called automatically when a pattern's element is
     removed from the DOM.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **core basepattern:** Add instance scoped remove_event_listener. ([628f022](https://github.com/Patternslib/Patterns/commit/628f022bb40781e56c59aaefe56e65f6b6727aa8))
 
     this.remove_event_listener(el, name) removes a listener registered with
     this.add_event_listener under the same name, without building the
     instance namespaced id by hand. Without an element nothing is removed,
     instead of removing the listener from all elements.
-
-    Assisted-by: Claude Opus 5.5
 
 - **core basepattern:** Destroy patterns automatically when removed from the DOM. ([30e0dda](https://github.com/Patternslib/Patterns/commit/30e0dda0cd40ae1374422206a8aa214083c0d986))
 
@@ -1401,8 +1263,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0001
 
-    Assisted-by: Claude Opus 5.5
-
 - **core basepattern:** Use a listener scope for instance scoped listeners. ([72f3f70](https://github.com/Patternslib/Patterns/commit/72f3f70bb2625fcfbb526c45ecbc2cb94c8993f5))
 
     BasePattern now manages the listeners registered with
@@ -1422,25 +1282,21 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0004
 
-    Assisted-by: Claude Opus 5.5
-
 - **core dom:** Add on_media_loaded and images_loaded helpers. ([40a5be3](https://github.com/Patternslib/Patterns/commit/40a5be3d89b673a10132617e5ae10559418cd87e))
 
-    - `on_media_loaded(el, callback, { signal })`: Call back whenever an element
+  - `on_media_loaded(el, callback, { signal })`: Call back whenever an element
       within a container has been loaded which might have changed its size:
       images which have been loaded or failed loading and videos which have
       loaded their metadata. Uses capturing event listeners, which also catch
       elements added later. Other elements like iframes, scripts, stylesheets
       or audio elements are ignored.
 
-    - `images_loaded(el, { signal })`: Return a Promise which is resolved when
+  - `images_loaded(el, { signal })`: Return a Promise which is resolved when
       all images within an element are loaded or failed loading. Lazy loading
       images are not waited for, as they might only be loaded when scrolled into
       view.
 
     Both accept an AbortSignal to stop listening or waiting.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **core events:** Add focusin and focusout event factories. ([f3f782d](https://github.com/Patternslib/Patterns/commit/f3f782d2cfdbf115f51e8d4b021decab8dcdc3fc))
 - **core events:** Add listener scopes. ([8c72943](https://github.com/Patternslib/Patterns/commit/8c7294362539ed852435c07ce3b7a970471c6e7f))
@@ -1459,8 +1315,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0004
 
-    Assisted-by: Claude Opus 5.5
-
 - **core events:** Do not keep elements alive in the event listener registry. ([0f91479](https://github.com/Patternslib/Patterns/commit/0f91479a1ce03573739682e898ca89c2e0e5b489))
 
     event_listener_map is now a WeakMap. Elements with registered listeners
@@ -1477,8 +1331,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0003
 
-    Assisted-by: Claude Opus 5.5
-
 - **core lifecycle:** Add self managed containers. ([25d6f25](https://github.com/Patternslib/Patterns/commit/25d6f252972fb3f2abffbd937849024aace19983))
 
     Patterns inside a detached container marked with the
@@ -1492,8 +1344,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     it to destroy the patterns in their container.
 
     Ref: ADR 0002
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-date-picker:** Introduce new behavior mode "editable". ([35ced92](https://github.com/Patternslib/Patterns/commit/35ced92b70ad0bf54f4b466754c5dbd4a330acf7))
 
@@ -1523,15 +1373,13 @@ See the [history](./docs/history/index.md) for older changelog entries.
     scripts keep their namespace.
 
     Also:
-    - Parse responses with DOMParser in an inert document instead of with
+  - Parse responses with DOMParser in an inert document instead of with
       regular expressions. Images in the response are no longer loaded and
       their event handlers no longer run while parsing, including for
       content that is not injected.
-    - Remove scripts from nested template contents.
-    - Remove scripts at injection time, which also applies to content from
+  - Remove scripts from nested template contents.
+  - Remove scripts at injection time, which also applies to content from
       other type handlers like pat-markdown.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-tooltip:** Add content-text as source, which extracts the triggers text without markup. ([fc9eac8](https://github.com/Patternslib/Patterns/commit/fc9eac8bde71a63724c6497210302f4c7e644f95))
 - **pat-tooltip:** Allow aria-label attributes as tooltip sources. ([0ad10a5](https://github.com/Patternslib/Patterns/commit/0ad10a5442e47b99574c62274d6a193c6c6a004d))
@@ -1545,11 +1393,7 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0002
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-validation:** Support definition of minimum or maximum number of selections. ([0e65e5b](https://github.com/Patternslib/Patterns/commit/0e65e5b9e66b0e92522385b1fc7a3f38bd963a62))
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-validation:** Support dynamic forms. ([42f69f1](https://github.com/Patternslib/Patterns/commit/42f69f150de039eb4fd1b5324cb384b2a45b1b76))
 
@@ -1568,11 +1412,8 @@ See the [history](./docs/history/index.md) for older changelog entries.
     to trigger the validation.
 
     Ref: ADR 0005
-    Assisted-by: Claude Opus 5.5
 
 - **pat-validation:** Support form elements outside the form. ([b3ec19f](https://github.com/Patternslib/Patterns/commit/b3ec19f35f3b6f72e26536a54bec6eca9f681841))
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-validation:** Support min-values and max-values on wrapper elements for groups of inputs. ([27843a9](https://github.com/Patternslib/Patterns/commit/27843a98a5c5915d01c3816434b7f952b91da6e8))
 
@@ -1585,7 +1426,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     defined by the inputs with the same name.
 
     Ref: ADR 0006
-    Assisted-by: Claude Opus 5.5
 
 ### Bug Fixes
 
@@ -1597,8 +1437,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0001
 
-    Assisted-by: Claude Opus 5.5
-
 - **core events:** Clean up the event_listener_map when a signal aborts. ([7f83490](https://github.com/Patternslib/Patterns/commit/7f83490a071c3887608254ea26828bd5369c6902))
 
     When a listener is registered with an AbortSignal, aborting it removed
@@ -1607,22 +1445,16 @@ See the [history](./docs/history/index.md) for older changelog entries.
     by a later registration under the same id. With an already aborted
     signal nothing is registered at all.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **core events:** Do not stop removing listeners at an invalid element. ([9052a2f](https://github.com/Patternslib/Patterns/commit/9052a2fec62f887c688ae735be70d02d3e171422))
 
     remove_event_listener without an element iterates over all elements in
     the event_listener_map. An element without removeEventListener or
     without entries stopped the whole loop instead of skipping that element.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **core events:** Remove the element from the event_listener_map after a once-event fired. ([aeaf619](https://github.com/Patternslib/Patterns/commit/aeaf619de5a4f8803e323bcd754016c4562f42ec))
 
     The once-event wrapper only deleted the id but left the element as a key
     with an empty inner Map, keeping the element from being garbage collected.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-autofocus:** Remove the pat-update handler on destroy. ([d9b7b15](https://github.com/Patternslib/Patterns/commit/d9b7b15ffe513a22c0e53640da3354568608a35a))
 
@@ -1633,8 +1465,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     mostly triggered via jQuery, which does not reach native listeners.
 
     Ref: ADR 0001
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-bumper:** Update all bumpers sharing a scroll container. ([246798a](https://github.com/Patternslib/Patterns/commit/246798a399c7a7cc508446471cfe099db59ecf0b))
 
@@ -1648,15 +1478,11 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0001
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-calendar:** Fall back to English if no locale exists for the language. ([2a04176](https://github.com/Patternslib/Patterns/commit/2a04176b15b5fe9b21918aa71a8f15e1be958dc0))
 
     The language is cut to 2 letters, so e.g. "zh" was requested, for which
     fullcalendar has no locale. The failing import prevented the calendar from
     rendering.
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-collapsible:** Remove the trigger handlers on destroy. ([91d7a3b](https://github.com/Patternslib/Patterns/commit/91d7a3b0e3b7573f348d14eb88d06165fde817ea))
 
@@ -1667,8 +1493,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0001
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-depends:** Remove the input listeners on destroy. ([935f5ca](https://github.com/Patternslib/Patterns/commit/935f5ca298a1090fbe44515a4161af636631ba25))
 
     Register the listeners on the dependency inputs, their forms and the
@@ -1678,14 +1502,10 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0001
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-depends:** Update the state after a form reset. ([bfb50bb](https://github.com/Patternslib/Patterns/commit/bfb50bb32649b2263e4708f3325a807bcc9ce55d))
 
     The reset handler only created a bound function of set_state without
     calling it, so dependent elements were not updated after a form reset.
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-equaliser:** Only ignore the own changes on the children. ([2123e70](https://github.com/Patternslib/Patterns/commit/2123e7042b687057adc729ef0b2c9c39a48121f8))
 
@@ -1697,25 +1517,21 @@ See the [history](./docs/history/index.md) for older changelog entries.
     style, the `overflow` styles which are set temporarily by the `grow`
     transition and the `equalised` class.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **pat-equaliser:** Replace imagesloaded and fix re-equalising on DOM changes. ([58d8079](https://github.com/Patternslib/Patterns/commit/58d8079881ae19e103d287a03fb9c772b16710ce))
 
-    - Equalise immediately on initialization and re-equalise whenever an image
+  - Equalise immediately on initialization and re-equalise whenever an image
       within the container has been loaded or failed loading. This uses a
       capturing load/error event listener, which also handles images added
       later. The imagesloaded library is not used anymore.
 
-    - Fix the MutationObserver callback, which got the list of mutation records
+  - Fix the MutationObserver callback, which got the list of mutation records
       passed instead of the container and therefore never re-equalised.
 
-    - Ignore the style and class changes the equaliser does on the children
+  - Ignore the style and class changes the equaliser does on the children
       itself, which would otherwise lead to an endless update loop.
 
-    - Stop observing when the container was removed from the DOM and do not
+  - Stop observing when the container was removed from the DOM and do not
       run pending updates on removed containers.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-inject:** Abort injection if a non-existing target cannot be created. ([bd536b5](https://github.com/Patternslib/Patterns/commit/bd536b5c6b670ae2893e2c2bdc92d70d860b5d0d))
 
@@ -1727,8 +1543,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Also log the selector when a target cannot be created.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **pat-navigation:** Remove the listeners on destroy. ([bebe24e](https://github.com/Patternslib/Patterns/commit/bebe24e278b7e9efd80bae8a26871e9f14d6f2a7))
 
     Register the click listener and the temporary scroll listener on the
@@ -1737,8 +1551,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     was registered under a fixed id, shared by all instances.
 
     Ref: ADR 0001
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-scroll-marker:** Disconnect the IntersectionObserver on destroy. ([10a3c3e](https://github.com/Patternslib/Patterns/commit/10a3c3e7fb4415efca1cd6be4665de82f03a080d))
 
@@ -1750,8 +1562,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0001
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-scroll:** Do not scroll on page load if the element was removed. ([4142261](https://github.com/Patternslib/Patterns/commit/41422614b5e68f507d3b1c1e58c6746656eed05d))
 
     Register the window load and the click event listeners as pattern instance
@@ -1759,8 +1569,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Before, with `trigger: auto` a pat-scroll element which was removed before
     the page was loaded still tried to scroll on load and threw an error.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-scroll:** Remove the scroll end listener from the scroll container. ([2710046](https://github.com/Patternslib/Patterns/commit/271004632ff20b81fde9aaace05fdcd34c5db05b))
 
@@ -1775,8 +1583,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     does not run anymore if the pattern was destroyed in the meantime.
 
     Ref: ADR 0001
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-scroll:** Wait for images which are loaded later. ([8355307](https://github.com/Patternslib/Patterns/commit/83553070f8faa2c96a6d5a181e472e74022f4ccb))
 
@@ -1794,8 +1600,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     Images with `loading="lazy"` are not waited for, as they might only be
     loaded when scrolled into view.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **pat-stacks:** Remove the click handler on destroy. ([732ec23](https://github.com/Patternslib/Patterns/commit/732ec23f0da6f1487eb4a5f07d0c00fe3a6635b5))
 
     destroy() passed a newly bound function to jQuery's off(), which never
@@ -1804,8 +1608,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     element. Now the handler is registered under an instance specific event
     namespace and removed via that namespace, without touching other
     instances' handlers.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-syntax-highlight:** Add webpack directory aliases to allow dynamic imports for language definitions. ([195bd36](https://github.com/Patternslib/Patterns/commit/195bd36612314cbfa53b0f366fbe453f2223f9fd))
 - **pat-tooltip:** Remove the listeners on destroy. ([70f5621](https://github.com/Patternslib/Patterns/commit/70f5621956ed257e61b6cf41e35d4fcfbb09c945))
@@ -1817,19 +1619,13 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0001
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-validation:** Do not count hidden inputs, disabled inputs and buttons for min-values and max-values. ([d9e9cdc](https://github.com/Patternslib/Patterns/commit/d9e9cdc19cde6ed597f5c1a10656831f8f93cb81))
 
     A hidden input with the same name as a group of checkboxes is a common
     way to submit a default value if no checkbox is checked. It was counted
     as a value, so `min-values: 1` was always met.
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-validation:** Put error messages always at the end of a group of inputs with the same name. ([90df036](https://github.com/Patternslib/Patterns/commit/90df03695bb6c55f8c5b07dea54a8fa2b9c12ca6))
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-validation:** Remove the listeners on destroy. ([a19c17a](https://github.com/Patternslib/Patterns/commit/a19c17a59add84e7fcf5b8b5bb18949a982f3dd8))
 
@@ -1844,8 +1640,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     gone after re-initializing are removed.
 
     Ref: ADR 0001
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-validation:** Remove the wrapper groups for min-values and max-values. ([8396103](https://github.com/Patternslib/Patterns/commit/839610364d195845ef93f19753bad0205494eef7))
 
@@ -1862,8 +1656,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
     min-values and max-values are again applied to the inputs with the same
     name. Add regression tests for the lost errors.
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-validation:** Speed up the lookup of inputs with the same name. ([2f22fe4](https://github.com/Patternslib/Patterns/commit/2f22fe4bff5b98f644c373145f93c4fc380b0644))
 
     Get the inputs with the same name via the form's named lookup instead of
@@ -1874,15 +1666,11 @@ See the [history](./docs/history/index.md) for older changelog entries.
     Checking all inputs of a form with 200 text inputs in jsdom now takes
     about 230ms instead of 970ms before and 370ms on master.
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-validation:** Support the combination of multiple custom validation constraints. ([bf844bb](https://github.com/Patternslib/Patterns/commit/bf844bbfd36c3afc83ab538ffbb845deb8fce0ab))
 
     Run the custom validation checks one after another and only continue
     with the next check if no error was set by a previous one. Remove the
     error message only after all checks were done and the input is valid.
-
-    Assisted-by: Claude Opus 5.5
 
 - **pat-validation:** When removing the error, also clear the error state of all siblings. ([2feee46](https://github.com/Patternslib/Patterns/commit/2feee462ebba6e2226a45cf19c8b7a5a0f588d00))
 
@@ -1890,16 +1678,14 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
 - **core events:** Build the wildcard regexp only once per removal. ([9216b29](https://github.com/Patternslib/Patterns/commit/9216b29115e3f47906ca9b4a104fc07faf58cc48))
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **pat-validation:** Cleanup - better variable names. ([f451903](https://github.com/Patternslib/Patterns/commit/f4519033e9ed1d432c4001a5a6dfbfd89042500d))
 - **pat-validation:** Create a validate_all API method. ([b3f09d6](https://github.com/Patternslib/Patterns/commit/b3f09d626e94be6708213ba4279ee9120e832166))
 
     Note the slight behavior changes:
-    - On submit, inputs are now checked with `stop: true`. Dependent inputs
+  - On submit, inputs are now checked with `stop: true`. Dependent inputs
       (not-after/not-before) do not need to be re-checked separately as all
       inputs are checked anyway.
-    - When an element was disabled due to an error, the whole form is
+  - When an element was disabled due to an error, the whole form is
       re-checked including the input which triggered the check.
 
 - **pat-validation:** Generalize the method to retrieve siblings. ([4de3525](https://github.com/Patternslib/Patterns/commit/4de3525c1b9e3448a2f8d0bb2643038da8ef2ee5))
@@ -1914,27 +1700,15 @@ See the [history](./docs/history/index.md) for older changelog entries.
     Replace the outdated comment about Safari not supporting the signal
     option (supported since Safari 15). Add a test for namespaced ids.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **docs:** Add ADR 0003 for the WeakMap based event listener registry. ([7d27bb8](https://github.com/Patternslib/Patterns/commit/7d27bb8dd79a4c75641f46fb993c0c5367db8b6f))
-
-    Assisted-by: Claude Opus 5.5
 
 - **docs:** Add ADR 0004 for event listener scopes. ([5dff276](https://github.com/Patternslib/Patterns/commit/5dff2761872717ad5ee56534743133b95d9ed46f))
 
-    Assisted-by: Claude Opus 5.5
-
 - **docs:** Add ADR 0005 on event delegation with focusout in pat-validation. ([b80ac3e](https://github.com/Patternslib/Patterns/commit/b80ac3e944368ac071986acb4009d6937e9829ac))
-
-    Assisted-by: Claude Opus 5.5
 
 - **docs:** Add ADR 0006 on groups for min-values and max-values in pat-validation. ([f722cec](https://github.com/Patternslib/Patterns/commit/f722ceca15b90e5b18b51fa1600cd0943b0ced36))
 
-    Assisted-by: Claude Opus 5.5
-
 - **docs:** Add ADR 0007 on restricting dynamic import contexts with webpackInclude. ([6941ead](https://github.com/Patternslib/Patterns/commit/6941ead77a8cc6b6ea668a05056eba6813b2d535))
-
-    Assisted-by: Claude Opus 5.5
 
 - **docs:** Add ADRs for the automatic pattern lifecycle. ([53bbf9f](https://github.com/Patternslib/Patterns/commit/53bbf9f8c3d8d413a50b0302c6458519c6e9dacc))
 
@@ -1943,8 +1717,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     ADR 0002: Self managed containers, which opt out of the automatic
     destroy and manage the lifecycle of their patterns themselves.
-
-    Assisted-by: Claude Opus 5.5
 
 - **docs:** Start with ADR records. ([b3f8101](https://github.com/Patternslib/Patterns/commit/b3f81014cd1eb73ed77ba9854f26713b105506b0))
 - **pat-calendar:** Only bundle 2-letter fullcalendar locales. ([c0300e7](https://github.com/Patternslib/Patterns/commit/c0300e78fbf263a476eb938c856d528040d49cf3))
@@ -1955,8 +1727,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0007
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-carousel:** Initialize immediately instead of waiting for images with imagesloaded. ([d98d2d1](https://github.com/Patternslib/Patterns/commit/d98d2d14bd5f7d9437aca913f083d4963cdcb764))
 
     Set up the carousel immediately and recalculate its dimensions whenever an
@@ -1964,18 +1734,14 @@ See the [history](./docs/history/index.md) for older changelog entries.
     load/error event listener, which also handles images added later. Slick
     itself also recalculates on the window load event.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **pat-carousel:** Use the on_media_loaded helper. ([a9f35d9](https://github.com/Patternslib/Patterns/commit/a9f35d9fcfe411eff509360195d7f000a3ff514b))
 
-    - Recalculate the dimensions only when images have been loaded or failed
+  - Recalculate the dimensions only when images have been loaded or failed
       loading and not anymore when other elements like iframes, scripts or
       stylesheets have been loaded.
 
-    - Also recalculate when a video has loaded its metadata, which can change
+  - Also recalculate when a video has loaded its metadata, which can change
       its dimensions.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-clone-code:** Upgrade code to Prettier 3. ([d8d9cd4](https://github.com/Patternslib/Patterns/commit/d8d9cd45f596704442dbaad6c78bce61dd1d4fd1))
 - **pat-display-time:** Only bundle 2-letter moment locales. ([752fa34](https://github.com/Patternslib/Patterns/commit/752fa340127b4437adfa64a3d8f3d5700c57f578))
@@ -1985,53 +1751,45 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0007
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-equaliser:** Use the on_media_loaded helper. ([4d5fed3](https://github.com/Patternslib/Patterns/commit/4d5fed397b62074ab4ad1a89fec5b85bb00869c9))
 
-    - Re-equalise only when images have been loaded or failed loading and not
+  - Re-equalise only when images have been loaded or failed loading and not
       anymore when other elements like iframes, scripts or stylesheets have been
       loaded.
 
-    - Also re-equalise when a video has loaded its metadata, which can change
+  - Also re-equalise when a video has loaded its metadata, which can change
       its dimensions.
 
     The listeners are removed on destroy via an AbortController.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-gallery:** Small code improvements. ([a469da4](https://github.com/Patternslib/Patterns/commit/a469da4d01631efe77255afbd4f2ab2799caacd5))
 - **pat-markdown:** Marked upgrade: Marked ships ESM and needs to be transformed to CommonJS for Jest, so that tests pass. ([e7554b4](https://github.com/Patternslib/Patterns/commit/e7554b4cc4cfc5d6e84278fae1e16db4bfdf418a))
 - **pat-masonry:** Replace imagesloaded with a capturing load event listener. ([96d9aee](https://github.com/Patternslib/Patterns/commit/96d9aee6356faacd14fb117d1a4ed4034f8f826b))
 
-    - Re-layout whenever an image within the container has been loaded or
+  - Re-layout whenever an image within the container has been loaded or
       failed loading. This uses a capturing load/error event listener, which
       also handles images added later. When all images are loaded, do a full
       layout and set the `masonry-ready` class, like before.
 
-    - Do not wait for images with `loading="lazy"`, which might only be loaded
+  - Do not wait for images with `loading="lazy"`, which might only be loaded
       when scrolled into view. imagesloaded did force loading these.
 
-    - Fix the `layoutComplete` event listener being added again on each
+  - Fix the `layoutComplete` event listener being added again on each
       `layout` call.
 
-    - Add real tests. The previous test had its only assertion commented out.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
+  - Add real tests. The previous test had its only assertion commented out.
 
 - **pat-masonry:** Use the on_media_loaded and images_loaded helpers. ([25e82c9](https://github.com/Patternslib/Patterns/commit/25e82c9d000dcb8ab48b741f78341af3c76f70a0))
 
-    - Re-layout only when images have been loaded or failed loading and not
+  - Re-layout only when images have been loaded or failed loading and not
       anymore when other elements like iframes, scripts or stylesheets have been
       loaded.
 
-    - Also re-layout when a video has loaded its metadata, which can change its
+  - Also re-layout when a video has loaded its metadata, which can change its
       dimensions.
 
-    - Use images_loaded to set the `masonry-ready` class when all images are
+  - Use images_loaded to set the `masonry-ready` class when all images are
       loaded, which replaces the custom check on each load event.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-navigation:** Remove unnecessary window.location mutation from tests. ([b80e036](https://github.com/Patternslib/Patterns/commit/b80e036c26fc9f28975ab4c0c9c9708c15b67926))
 - **pat-scroll:** Use the images_loaded helper. ([bdb44e6](https://github.com/Patternslib/Patterns/commit/bdb44e609a72efa5fdb605dea3d704a62f505559))
@@ -2043,14 +1801,10 @@ See the [history](./docs/history/index.md) for older changelog entries.
     scroll at all if a video never loads its metadata, e.g. with
     `preload="none"`.
 
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
-
 - **pat-scroll:** Wait for the window load event instead of using imagesloaded. ([78761bb](https://github.com/Patternslib/Patterns/commit/78761bb43558608a25fcb553d7b5d1166b08341e))
 
     With `trigger: auto`, scroll after the page including all images has been
     loaded. If the page is already loaded, scroll immediately.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - **pat-syntax-highlight:** Exclude duplicate and minified JS/CSS files from the build. ([05c1e8f](https://github.com/Patternslib/Patterns/commit/05c1e8f2022440f60fa7886d6af17e571188cb31))
 
@@ -2070,8 +1824,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     Ref: ADR 0007
 
-    Assisted-by: Claude Opus 5.5
-
 - **pat-validation:** index.html - Add input outside form for min-values/max-values example. ([1c32ba9](https://github.com/Patternslib/Patterns/commit/1c32ba94080c41b976f1e95943bbb6ab5fa4842b))
 - **pat-validation:** index.html - More labels for min-values/max-values example. ([347f0d8](https://github.com/Patternslib/Patterns/commit/347f0d8db46730452732644cb278ecd1f10d391b))
 - **pat-validation:** Minor code cleanup. ([c8b3ed1](https://github.com/Patternslib/Patterns/commit/c8b3ed11a060d6e8e766aac1317c319c817b3519))
@@ -2080,8 +1832,6 @@ See the [history](./docs/history/index.md) for older changelog entries.
 
     It is not used anymore. pat-carousel, pat-equaliser, pat-masonry and
     pat-scroll now use native browser APIs to react on loaded images.
-
-    Assisted-by: Claude Opus 5.5 <noreply@anthropic.com>
 
 - Update dependencies. ([f2941c8](https://github.com/Patternslib/Patterns/commit/f2941c8f8c7cec0e2bfbea19b95a37473c62ff4c))
 - Update pnpm. ([1ccdfd1](https://github.com/Patternslib/Patterns/commit/1ccdfd1fa732a7d7474e74755765375adbe70cde))
@@ -2899,7 +2649,7 @@ Ref: scrum-1670
 
 - **core events:** Fixes for remove_event_listener. ([c2caf48](https://github.com/Patternslib/patterns/commit/c2caf4830f7295e6a4962c16f02dbc1f9e1f029c))
 
-    - Fix removing all events on a given element.
+  - Fix removing all events on a given element.
 
 - Clean up the event registry after removing events.
 
@@ -4447,12 +4197,12 @@ For usage see: src/core/basepattern.md
 - **Bundle:** Create a universal bundle. ([9215532](https://github.com/Patternslib/patterns/commit/92155325fce0f09983f23a0e84c7913819dc2f98))Add more external patterns in order to create a universal drop-in bundle for Patternslib.
   Patterns added:
 
-    - pat-content-mirror
-    - pat-doclock
-    - pat-shopping-cart
-    - pat-sortable-table
-    - pat-tiptap
-    - pat-upload
+  - pat-content-mirror
+  - pat-doclock
+  - pat-shopping-cart
+  - pat-sortable-table
+  - pat-tiptap
+  - pat-upload
 
 ### Breaking Changes
 
