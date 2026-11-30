@@ -187,9 +187,17 @@ describe("pat-gallery", function () {
             expect(instance.destroyed).toBe(true);
             expect(el["pattern-gallery"]).toBeUndefined();
             expect(spy_disconnect).toHaveBeenCalledTimes(1);
+
+            // An open gallery overlay stays open. It lives outside of the
+            // pattern element and is independent of it. E.g. a gallery
+            // trigger in a pat-tooltip opens the overlay and closes the
+            // tooltip, which removes the gallery element.
+            expect(spy_gallery_destroy).not.toHaveBeenCalled();
+            expect(instance.template.hasAttribute("hidden")).toBe(false);
+
+            // The overlay can still be closed.
+            gallery.close();
             expect(spy_gallery_destroy).toHaveBeenCalledTimes(1);
-            expect(instance.gallery).toBe(null);
-            // The overlay is hidden again.
             expect(instance.template.hasAttribute("hidden")).toBe(true);
 
             // No more reinitialization on changes.

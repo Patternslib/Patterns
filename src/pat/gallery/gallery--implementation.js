@@ -56,10 +56,10 @@ class Pattern extends BasePattern {
             return;
         }
         this.observer?.disconnect();
-        // Close an open gallery overlay. The overlay template lives outside
-        // of the pattern element and would otherwise stay open.
-        this.gallery?.destroy();
-        this.gallery = null;
+        // Do not close an open gallery overlay. It lives outside of the
+        // pattern element and is independent of it. E.g. a gallery trigger in
+        // a pat-tooltip opens the overlay and closes the tooltip, which
+        // removes - and destroys - this pattern right after opening it.
         super.destroy();
     }
 
