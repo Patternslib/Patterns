@@ -5,8 +5,8 @@ allowBuilds:
   yarn: false
 
 minimumReleaseAgeExclude:
-  # Trust our own @patternslib/dev
-  - '@patternslib/dev'
+  # Trust our own @patternslib packages.
+  - '@patternslib/*'
 
 # Allow dependencies directly from GitHub
 blockExoticSubdeps: false

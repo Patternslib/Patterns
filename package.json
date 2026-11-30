@@ -4,7 +4,7 @@
     "title": "Markup patterns to drive behaviour.",
     "description": "Patternslib is a JavaScript library that enables designers to build rich interactive prototypes without the need for writing any Javascript. All events are triggered by classes and other attributes in the HTML, without abusing the HTML as a programming language. Accessibility, SEO and well structured HTML are core values of Patterns.",
     "license": "BSD-3-Clause",
-    "packageManager": "pnpm@12.21.0",
+    "packageManager": "pnpm@12.23.0",
     "dependencies": {
         "@fullcalendar/adaptive": "^5.11.3",
         "@fullcalendar/core": "^5.11.3",
@@ -36,13 +36,13 @@
         "tippy.js": "^6.3.7"
     },
     "devDependencies": {
-        "@patternslib/dev": "^4.4.0",
+        "@patternslib/dev": "^4.6.0",
         "@patternslib/pat-content-mirror": "^4.0.2",
-        "@patternslib/pat-doclock": "^3.0.1",
-        "@patternslib/pat-shopping-cart": "^3.0.1",
+        "@patternslib/pat-doclock": "^4.0.0",
+        "@patternslib/pat-shopping-cart": "^4.0.0",
         "@patternslib/pat-sortable-table": "^4.0.0",
         "@patternslib/pat-tiptap": "^4.11.1",
-        "@patternslib/pat-upload": "^3.1.2",
+        "@patternslib/pat-upload": "^4.0.0",
         "css.escape": "^1.5.1",
         "pegjs": "0.11.0-master.b7b87ea"
     },
@@ -53,7 +53,6 @@
         "start": "BUILD_ENV=patternslib NODE_ENV=development webpack serve --config webpack/webpack.config.js",
         "build": "BUILD_ENV=patternslib NODE_ENV=production webpack --config webpack/webpack.config.js",
         "build:dev": "BUILD_ENV=patternslib NODE_ENV=development webpack --config webpack/webpack.config.js",
-        "build:stats": "BUILD_ENV=patternslib NODE_ENV=production webpack --config webpack/webpack.config.js --json > stats.json",
         "test": "jest",
         "testwatch": "jest --watch",
         "watch": "BUILD_ENV=patternslib NODE_ENV=development webpack --config webpack/webpack.config.js --watch"
