@@ -2,6 +2,50 @@
 
 See the [history](./docs/history/index.md) for older changelog entries.
 
+## [9.12.0-alpha.4](https://github.com/Patternslib/Patterns/compare/9.12.0-alpha.3...9.12.0-alpha.4) (2026-11-30)
+
+### Bug Fixes
+
+- **pat-autofocus:** Do not steal the focus after it was moved. ([ba4d92a](https://github.com/Patternslib/Patterns/commit/ba4d92a6fa5a78c166709d350ef52d13f7768120))
+
+    pat-autofocus focuses the element 100ms after it was scheduled. If the
+    user - or a test runner - focused another input or entered a value in
+    the meantime, the focus was moved back to the autofocus element and the
+    following keystrokes went into the wrong input.
+
+    The scheduled focus is now skipped if the focused element changed since
+    scheduling or the autofocus element is not empty anymore.
+
+    The changed page load timing of the lazily loaded patterns in
+    9.12.0-alpha.3 made this happen in Ploneintranet's robot tests.
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-gallery:** Do not close an open gallery overlay when the pattern is destroyed. ([53d8ebf](https://github.com/Patternslib/Patterns/commit/53d8ebf51bde301c36cd22a7fd7a242bcf43befe))
+
+    The overlay lives outside of the pattern element and is independent of
+    it. Closing it on destroy broke galleries in pat-tooltip: a gallery item
+    with the close-panel class opens the overlay and closes the tooltip. An
+    ajax tooltip destroys the patterns in its content on hide, which closed
+    the just opened overlay immediately.
+
+    The overlay is closed by the user as before and cleans up after itself.
+
+    This fixes a regression from 9.12.0-alpha.3.
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-gallery:** Do not update a closed gallery when an image loads late. ([1557533](https://github.com/Patternslib/Patterns/commit/1557533c4202d1febfcd872fdcf885ce83e3f7eb))
+
+    For images with unknown sizes, the gallery loads the image to get its
+    size and then updates the gallery. If the gallery was closed before the
+    image finished loading, the update ran on the destroyed PhotoSwipe
+    instance and threw a TypeError.
+
+    The size update is now skipped once the gallery is closing or destroyed.
+
+    Assisted-by: Claude Opus 5.5
+
 ## [9.12.0-alpha.3](https://github.com/Patternslib/Patterns/compare/9.12.0-alpha.2...9.12.0-alpha.3) (2026-11-30)
 
 ### Features
