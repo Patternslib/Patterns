@@ -2,6 +2,1255 @@
 
 See the [history](./docs/history/index.md) for older changelog entries.
 
+## [9.12.0-alpha.3](https://github.com/Patternslib/Patterns/compare/9.12.0-alpha.2...9.12.0-alpha.3) (2026-11-30)
+
+### Features
+
+- **core events:** Allow await_pattern_init with a Promise of a pattern instance. ([b873bcd](https://github.com/Patternslib/Patterns/commit/b873bcd4ea45ebab771cdda550ef654577a8f6b4))
+
+    Lazily loaded patterns return a Promise of the pattern instance when
+    instantiated. events.await_pattern_init now also accepts such a Promise, so
+    that `await events.await_pattern_init(new Pattern(el))` keeps working.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **core lazy-pattern:** Add lazily loaded patterns. ([4f0706f](https://github.com/Patternslib/Patterns/commit/4f0706ff8c279aec5847402b4f5874cf26916c23))
+
+    create_lazy_pattern returns a placeholder pattern class, which can be
+    registered instead of the real pattern class. The real implementation is
+    only loaded when the pattern is used for the first time. Instantiating the
+    placeholder returns a Promise of the real pattern instance, so the registry
+    and code doing `new registry.patterns[name](el)` keep working. After loading,
+    the placeholder is replaced by the real class in the registry.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+### Bug Fixes
+
+- **pat-form-state:** Do not bundle the pat-modal implementation eagerly. ([0654be5](https://github.com/Patternslib/Patterns/commit/0654be535ed7896807d216497770fa25a4502b9d))
+
+    pat-form-state imported the pat-modal implementation module directly, which
+    put it back into the eagerly loaded patterns bundle. Use the lazily loaded
+    pat-modal instead. The error modal is opened once pat-modal is loaded.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-subform:** Do not submit the surrounding form on Enter in auto-submit subforms. ([7f71942](https://github.com/Patternslib/Patterns/commit/7f71942f8298031b5d1d141914a1ba9d5a652b76))
+
+    Pressing Enter in an input of a pat-subform with pat-autosubmit submitted
+    the subform, but the browser also submitted the surrounding form via its
+    implicit form submission. The default action is now prevented, so only the
+    subform is submitted. Subforms without pat-autosubmit keep the browser's
+    behavior.
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-toggle:** Remove the non-functional Enter key handler. ([99e7f20](https://github.com/Patternslib/Patterns/commit/99e7f2055d95867f703063905beffa17a25da681))
+
+    The keypress handler compared the key code with the string "13" and never
+    fired. It is removed instead of fixed: buttons and links already activate on
+    Enter natively, and an additional click would toggle twice and could submit
+    a form twice.
+
+    Assisted-by: Claude Opus 5.5
+
+### Technical Changes
+
+- **pat-auto-scale:** Migrate to a class based pattern. ([e7d95e6](https://github.com/Patternslib/Patterns/commit/e7d95e66abd9ffea712082dc0c19f62ee63216ca))
+
+    pat-auto-scale is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The window resize listener is instance scoped and removed on destroy.
+      Before, it was never removed and kept rescaling removed elements.
+
+    - The jQuery pat-update listener on the document is namespaced per instance
+      and removed on destroy. Before, all instances shared the `.autoscale`
+      namespace.
+
+    - Pending debounced rescales are not run anymore after destroy.
+
+    - Add tests.
+
+    Fix: in browsers without CSS `zoom` support the scale method was not forced,
+    because `force_method` was set after the method option had already been
+    applied. The feature check now runs first.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The static `init` method was removed, use `new Pattern(el)`.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-auto-submit:** Load the pattern implementation lazily. ([1271d0a](https://github.com/Patternslib/Patterns/commit/1271d0ac787f573665d5f6cb29f8e41b8956bcdb))
+
+    The pattern implementation moved to auto-submit--implementation.js and is loaded
+    when the pattern is used for the first time. auto-submit.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of auto-submit.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    auto-submit--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-auto-submit:** Migrate to a class based pattern. ([b2be468](https://github.com/Patternslib/Patterns/commit/b2be468ee17616559e91c415be2d9051a976a896))
+
+    pat-auto-submit is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The input-change-delayed listeners on the element and on contained
+      subforms are pattern instance scoped and removed on destroy.
+
+    - The jQuery handlers for input-change, input-defocus, pat-update and
+      patterns-injected are removed on destroy, as are the handlers installed by
+      the input-change-events helper.
+
+    - A pending delayed submit is cancelled on destroy.
+
+    - Nested auto-submit elements which share a subform submit it only once.
+      The internal input-change-delayed event is now stopped with
+      stopImmediatePropagation.
+
+    Fix: the .pat-auto-submit trigger works again. The check for a nested
+    auto-submit element only looked for .pat-autosubmit, so elements with only
+    the .pat-auto-submit class never submitted.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method are gone. Use
+    `new Pattern(el)` and wait for the initialization with
+    `events.await_pattern_init`, which now happens asynchronously.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-auto-suggest:** Load the pattern implementation lazily. ([c3ab0e9](https://github.com/Patternslib/Patterns/commit/c3ab0e9f9723e85cb0a85a5621937c93c9a3da4b))
+
+    The pattern implementation moved to auto-suggest--implementation.js and is loaded
+    when the pattern is used for the first time. auto-suggest.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of auto-suggest.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    auto-suggest--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-auto-suggest:** Migrate to a class based pattern. ([975be93](https://github.com/Patternslib/Patterns/commit/975be93958b90130b18d5306b3a1b826a8c89f7c))
+
+    pat-auto-suggest is now based on BasePattern and gets destroyed
+    automatically when its element is removed from the document:
+
+    - Select2 is destroyed on destroy. Pending debounced AJAX search responses
+      are ignored after destroy - Select2 does not cancel them and would throw
+      on its removed DOM.
+
+    - The jQuery listeners on the element (select2-close, select2-blur, change)
+      and on a surrounding pat-depends element use an instance specific
+      namespace and are removed on destroy. Before, the old destroy method
+      removed the `.pat-autosuggest` namespace, which none of the listeners
+      used, and the pat-depends listener was never removed.
+
+    - Initialization stops if the pattern was destroyed while loading Select2.
+
+    Fix: clear all auto-suggest inputs of a form on reset. The form reset
+    listener was registered under one global id per form, so each
+    pat-auto-suggest in the same form replaced the listener of the previous
+    one. Only the last auto-suggest input was cleared on form reset. The
+    listener is now pattern instance scoped and removed on destroy.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. There is no static `init` method and no jQuery plugin anymore - use
+    `new Pattern(el, options)` instead. `destroy()` takes no arguments anymore.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-breadcrumbs:** Migrate to a class based pattern. ([b1e1ad1](https://github.com/Patternslib/Patterns/commit/b1e1ad1b7cd9d8418090b94728f8caa47ac5b9f2))
+
+    pat-breadcrumbs is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The window resize listener is pattern instance scoped and removed on
+      destroy. Before, it was never removed and kept recalculating removed
+      breadcrumbs.
+
+    - The pat-breadcrumbs-changed and shift control click handlers are removed
+      and running animations are stopped on destroy.
+
+    - Add tests.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class instead of a plain object with an `init($el)` function. The resize
+    listener is a native listener now and is not called for
+    `$(window).trigger("resize")`.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-bumper:** Load the pattern implementation lazily. ([55cea82](https://github.com/Patternslib/Patterns/commit/55cea82025ccb50145980398949a06b95c9dea68))
+
+    The pattern implementation moved to bumper--implementation.js and is loaded
+    when the pattern is used for the first time. bumper.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of bumper.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    bumper--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-calendar:** Load the pattern implementation lazily. ([a29a84b](https://github.com/Patternslib/Patterns/commit/a29a84b054bce6576aae5402dfb2794032dd80d5))
+
+    The pattern implementation moved to calendar--implementation.js and is loaded
+    when the pattern is used for the first time. calendar.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of calendar.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    calendar--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-calendar:** Migrate to a class based pattern. ([36496e2](https://github.com/Patternslib/Patterns/commit/36496e2e1636200bcc46657d0398825441d2f792))
+
+    pat-calendar is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The listeners on the calendar controls, the category controls and the
+      timezone select are pattern instance scoped and removed on destroy. These
+      controls can be outside of the calendar element.
+
+    - The FullCalendar instance is destroyed and a pending category filter timer
+      is cleared on destroy. The calendar is not rendered if the pattern was
+      destroyed while loading its dependencies.
+
+    - Adding events: the modal is created with the class based pat-modal and
+      awaited properly. A modal from a previously added event is destroyed
+      first, so that a new one can be opened on the same element.
+
+    Fix: the document submit listener for adding events is instance scoped and
+    replaced for every new event. Before, each added event registered another
+    submit listener which was never removed, and every later submit updated all
+    previously added events.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method were removed. Use
+    `new Pattern(el)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-carousel:** Load the pattern implementation lazily. ([8b9c6b4](https://github.com/Patternslib/Patterns/commit/8b9c6b4988a8bc2ab4ff4ce4b4ef04084e05e78e))
+
+    The pattern implementation moved to carousel--implementation.js and is loaded
+    when the pattern is used for the first time. carousel.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of carousel.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    carousel--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-carousel:** Migrate to a class based pattern. ([a761549](https://github.com/Patternslib/Patterns/commit/a761549147083ebcdefdcc09962e99eceac8071d))
+
+    pat-carousel is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - Slick is unslicked on destroy, which removes its window resize and
+      orientationchange listeners and the autoplay timer.
+
+    - The media loaded listeners are removed and pending debounced
+      repositionings are not run anymore after destroy.
+
+    - Panel link click handlers are instance scoped and removed on destroy.
+
+    Fixes for two documented features which never worked:
+
+    - Panel links (`<a href="#panel-id">`) jump to that panel and get a
+      `current` class. The panel ids are read before slick restructures the DOM,
+      the click calls `slickGoTo` and `current` is updated on slick's
+      `afterChange` event.
+
+    - Lazy loading via `data-src`: it is now converted to slick's `data-lazy`,
+      so slick's on-demand lazy loading handles it.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The static `init` method and the unused methods `_loadPanelImages`,
+    `onPanelLinkClick`, `onInitialized`, `onSlideInit` and `onSlideComplete`
+    were removed.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-checklist:** Migrate to a class based pattern. ([01520f2](https://github.com/Patternslib/Patterns/commit/01520f2d980a70225636a452e094e9878edf9a4a))
+
+    pat-checklist is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The click handlers on the select/deselect/toggle buttons and the change
+      handler are pattern instance scoped and removed on destroy. This also
+      fixes global buttons (`select: #id`) shared by multiple pat-checklist
+      instances. Before, the instances replaced each other's handler and only
+      one of them reacted.
+
+    - The `patterns-injected` handler is removed on destroy. Before, destroy
+      tried to remove the misspelled `patterns_injected` event.
+
+    - Pending debounced updates are not run anymore after destroy.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method were removed. Use
+    `new Pattern(el)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-clone:** Load the pattern implementation lazily. ([cfd524a](https://github.com/Patternslib/Patterns/commit/cfd524a70ed42cb20db13c70d2af81321fe4e82a))
+
+    The pattern implementation moved to clone--implementation.js and is loaded
+    when the pattern is used for the first time. clone.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of clone.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    clone--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-clone:** Migrate to a class based pattern. ([8959352](https://github.com/Patternslib/Patterns/commit/8959352e11080cb347a348d7c64ecd06a01d8b3f))
+
+    pat-clone is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document:
+
+    - The click handlers on the clone triggers, which can be anywhere in the
+      document, and on the remove buttons are pattern instance scoped and
+      removed on destroy. When a clone is removed, the handlers within it are
+      removed too.
+
+    Fix: reaching the `max` number of clones threw an error because the clone
+    triggers were never collected (since 585d8ee68). The triggers are now hidden
+    when the maximum is reached and shown again after a clone was removed.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. It is not created via `Base.extend` anymore and has no static `init`
+    method. Patterns are initialized asynchronously, so wait for
+    `events.await_pattern_init(instance)` before interacting.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-close-panel:** Migrate to a class based pattern. ([d044560](https://github.com/Patternslib/Patterns/commit/d044560d4ecf5d08e5bb1a196072bb489946f9bc))
+
+    pat-close-panel is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The click listener and the close-panel listener on a surrounding dialog
+      are pattern instance scoped and removed on destroy. Before, the dialog
+      listener was registered under one shared id per dialog.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method were removed. Use
+    `new Pattern(el)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-colour-picker:** Migrate to a class based pattern. ([e0a7e49](https://github.com/Patternslib/Patterns/commit/e0a7e491457b97842ea2cd8cae63aad361254a0a))
+
+    pat-colour-picker is now based on BasePattern and gets destroyed
+    automatically when its element is removed from the document. The Spectrum
+    colour picker is destroyed on destroy, which removes its container from the
+    document body and its event listeners. Before, it was never removed.
+
+    Add tests.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class instead of a plain object. There is no static `init($el)` method
+    anymore - use `new Pattern(el)` instead. The pattern name stays
+    "polyfill-color".
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-date-picker:** Load the pattern implementation lazily. ([5d4569d](https://github.com/Patternslib/Patterns/commit/5d4569d0a0db1cc2460752c0261215dea71c53dc))
+
+    The pattern implementation moved to date-picker--implementation.js and is loaded
+    when the pattern is used for the first time. date-picker.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of date-picker.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    date-picker--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-date-picker:** Migrate to a class based pattern. ([5e8a395](https://github.com/Patternslib/Patterns/commit/5e8a395a997740520d19e24027f10fcc46341a27))
+
+    pat-date-picker is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The Pikaday instance is destroyed on destroy, which removes its calendar
+      from the document body and its document listeners. Before, the calendar
+      was never removed.
+
+    - The change listeners on the `after` reference inputs are pattern instance
+      scoped and removed on destroy. Before, they were never removed and kept
+      updating removed date pickers.
+
+    - The label click suppression listener is pattern instance scoped. Before it
+      was registered under a global id.
+
+    - No Pikaday instance is created if the pattern was destroyed while loading
+      its dependencies.
+
+    - With `output-format`, the initialization now waits for the
+      pat-display-time instance to be initialized, before adding the clear
+      button and the placeholder. The pattern's init event is thrown after that.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. There is no static `init` method and no jQuery plugin anymore - use
+    `new Pattern(el, options)` instead. Options passed to the constructor must
+    use the parser's option names (e.g. "output-format", not "outputFormat").
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-datetime-picker:** Load the pattern implementation lazily. ([7f29b3c](https://github.com/Patternslib/Patterns/commit/7f29b3c1638fd670d10771e5b230a6ed8c9c2bdd))
+
+    The pattern implementation moved to datetime-picker--implementation.js and is loaded
+    when the pattern is used for the first time. datetime-picker.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of datetime-picker.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    datetime-picker--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-datetime-picker:** Migrate to a class based pattern. ([5f0d56d](https://github.com/Patternslib/Patterns/commit/5f0d56d1150011f38cf9ec8a26134c15aa78453b))
+
+    pat-datetime-picker is now based on BasePattern and gets destroyed
+    automatically when its element is removed from the document:
+
+    - The internal pat-date-picker instance is destroyed on destroy, which also
+      removes its Pikaday calendar.
+
+    - The change listeners on the `after` reference inputs are pattern instance
+      scoped and removed on destroy. Before, they were never removed.
+
+    - Initialization stops if the pattern was destroyed while loading its
+      dependencies.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. There is no static `init` method and no jQuery plugin anymore - use
+    `new Pattern(el, options)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-display-time:** Load the pattern implementation lazily. ([811ea3e](https://github.com/Patternslib/Patterns/commit/811ea3edfb37feec7cf23ad80d7530588801cf21))
+
+    The pattern implementation moved to display-time--implementation.js and is loaded
+    when the pattern is used for the first time. display-time.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of display-time.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    display-time--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-display-time:** Migrate to a class based pattern. ([13c1cee](https://github.com/Patternslib/Patterns/commit/13c1cee0f9d11ba0d52d20c94d2c92520949c665))
+
+    pat-display-time is now based on BasePattern. The options are parsed by the
+    BasePattern options parser. It has no listeners or observers which would
+    need cleanup.
+
+    Fix: keep the locale of each instance when formatting again. The Moment.js
+    locale was only set globally during initialization. Calling `format()`
+    later, as pat-date-picker does on every change, used whatever locale was set
+    last by any other pat-display-time instance. Now the locale is set on each
+    Moment instance.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. There is no static `init` method and no jQuery plugin anymore - use
+    `new Pattern(el, options)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-expandable-tree:** Migrate to a class based pattern. ([6109891](https://github.com/Patternslib/Patterns/commit/61098910fc406bb113721afc2b4a8bff9cb2d2cc))
+
+    pat-expandable is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The click listeners on the folder toggles are pattern instance scoped and
+      removed on destroy.
+
+    - Content is loaded via the `load_content(folder)` method of the pattern
+      instance instead of going through the jQuery plugin.
+
+    - The parser reads the options from the folder elements, so it stays a
+      module level parser and is not set as static parser.
+
+    - Add tests.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin `$.fn.patExpandable` / `$.fn.patternExpandable` and
+    `$folder.patExpandable("loadContent")` are gone. Use
+    `folder.closest("ul.pat-expandable")["pattern-expandable"].load_content(folder)`
+    instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-form-state:** Migrate to a class based pattern. ([3589848](https://github.com/Patternslib/Patterns/commit/3589848789f584d7c21cc9780d2fd8e92001500e))
+
+    pat-form-state was a plain object pattern and is now based on BasePattern.
+    It gets destroyed automatically when its form is removed from the document:
+
+    - On destroy, the input-change-events handlers and the form's
+      pat-form-state event handlers are removed.
+
+    - The error dialog is opened with the class based pat-modal.
+
+    - Add tests.
+
+    Fix a missing import: input-change-events needs the findInclusive jQuery
+    extension, which was only available if another pattern had loaded
+    jquery-ext already.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. There is no static init() anymore, and the state handlers
+    (setModified, setReset, setSaved, setError, saveState) are instance methods
+    instead of jQuery event handlers.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-forward:** Migrate to a class based pattern. ([68e9bae](https://github.com/Patternslib/Patterns/commit/68e9bae59503f12824bb53eae30c957479949342))
+
+    pat-forward is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document. The click handler is pattern
+    instance scoped and removed on destroy. Delayed clicks are not forwarded
+    anymore after destroy.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. It is not created via `Base.extend` anymore and has no static `init`
+    method.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-fullscreen:** Migrate to a class based pattern. ([b5dd85e](https://github.com/Patternslib/Patterns/commit/b5dd85e61827d1cf9c7580bd55dc56ce10185c90))
+
+    pat-fullscreen and pat-fullscreen-close are now based on BasePattern and get
+    destroyed automatically when their element is removed from the document:
+
+    - The click handlers are instance scoped and removed on destroy. The click
+      handler is now a native event listener, which also works for links when
+      the click is triggered via jQuery.
+
+    - The screenfull change handler for the exit button is removed on destroy.
+
+    Fix: with `close-button: show`, every fullscreen request added another
+    screenfull change handler and never removed it. On later changes the old
+    handlers tried to remove buttons which were already gone and threw an
+    error. Now only one exit button and one handler exist at a time, and both
+    are removed when fullscreen is left.
+
+    Breaking change for JavaScript users: the default exports of pat-fullscreen
+    and pat-fullscreen-close are now the pattern classes. The static `init`
+    methods were removed. Use `new Pattern(el)`.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-gallery:** Load the pattern implementation lazily. ([e77bd36](https://github.com/Patternslib/Patterns/commit/e77bd368b3b251fe18e3ea048bc41c74f07e75d1))
+
+    The pattern implementation moved to gallery--implementation.js and is loaded
+    when the pattern is used for the first time. gallery.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of gallery.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    gallery--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-gallery:** Migrate to a class based pattern. ([16b1864](https://github.com/Patternslib/Patterns/commit/16b1864440f504cd57f1d2a07dfc31ccbc6bc5e7))
+
+    pat-gallery is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The MutationObserver watching for new items is disconnected on destroy.
+
+    - The click handlers on the gallery items are instance scoped and removed on
+      destroy.
+
+    - An open PhotoSwipe overlay is closed on destroy. The overlay lives outside
+      of the pattern element and stayed open before.
+
+    The `images` list is now an instance property, not shared on the prototype
+    anymore.
+
+    Fix: open the gallery at the clicked item. The start index was looked up via
+    the clicked item's href/src in the list of image sources. Items without
+    these, e.g. a <div> wrapping an <img>, got the index -1. The index now comes
+    from the clicked element's position in the item list.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The static `init` method was removed, use `new Pattern(el)`.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-image-crop:** Load the pattern implementation lazily. ([3d933d6](https://github.com/Patternslib/Patterns/commit/3d933d6c9e28976206a021250a4d13f21b6edc4e))
+
+    The pattern implementation moved to image-crop--implementation.js and is loaded
+    when the pattern is used for the first time. image-crop.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of image-crop.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    image-crop--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-image-crop:** Migrate to a class based pattern. ([99c1616](https://github.com/Patternslib/Patterns/commit/99c1616a7d23ba5638b941605e5b3d4890b10af9))
+
+    pat-image-crop is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The Jcrop instance is destroyed on destroy.
+
+    - If the pattern is destroyed before the image is loaded, Jcrop is not set
+      up anymore.
+
+    The preview, form, inputs and the Jcrop API are now stored on the pattern
+    instance instead of a separate data object.
+
+    Fix: the `preview-width` and `preview-height` options were ignored. The code
+    checked `opts.previewWidth`, which is undefined because the options are
+    grouped as `opts.preview.width`, so it always used the preview parent's size.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class instead of a plain object. The static `init` method was removed.
+    `onSelect(c)`, `updatePreview(c)` and `updateInputs(c)` are instance methods
+    without the former `data` argument.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-markdown:** Load the pattern implementation lazily. ([90dfcdb](https://github.com/Patternslib/Patterns/commit/90dfcdb0ff979d290fc61fc7289463aeb9e89d98))
+
+    The pattern implementation moved to markdown--implementation.js and is
+    loaded when the pattern is used for the first time. markdown.js only
+    registers a lazily loaded placeholder, which keeps the implementation out of
+    the eagerly loaded patterns bundle.
+
+    The pat-inject integration - marking URLs to markdown resources and the
+    markdown type handler - stays in markdown.js, so that injecting markdown
+    files keeps working without a pat-markdown element on the page. Add tests
+    for it.
+
+    Breaking change for JavaScript users: the default export of markdown.js is
+    the placeholder class, which returns a Promise of the pattern instance when
+    instantiated. Import markdown--implementation.js to use the pattern class
+    directly. Importing only the implementation module does not register the
+    pat-inject integration.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-masonry:** Load the pattern implementation lazily. ([73b4dc6](https://github.com/Patternslib/Patterns/commit/73b4dc6996be5a607da9861e09e571519418e819))
+
+    The pattern implementation moved to masonry--implementation.js and is loaded
+    when the pattern is used for the first time. masonry.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of masonry.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    masonry--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-masonry:** Migrate to a class based pattern. ([c71d8dc](https://github.com/Patternslib/Patterns/commit/c71d8dcc23084fdd7d26855019e18a8786e03208))
+
+    pat-masonry is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The MutationObserver on document.body is disconnected on destroy. Before,
+      it was never disconnected and kept re-layouting removed elements.
+
+    - The media loaded listeners and the wait for images are aborted on destroy.
+
+    - The jQuery patterns-injected and pat-update handlers are namespaced per
+      instance and removed on destroy. Pending debounced updates and layouts are
+      not run anymore after destroy.
+
+    - The Masonry instance is destroyed, which removes its window resize
+      listener.
+
+    Nested pat-masonry instances are now looked up via `el["pattern-masonry"]`
+    instead of the removed jQuery plugin.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin `$.fn.patMasonry` and the static `init` method were
+    removed. Use `new Pattern(el)` and the instance methods `quicklayout()`,
+    `layout()` and `update()` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-menu:** Migrate to a class based pattern. ([6f2d017](https://github.com/Patternslib/Patterns/commit/6f2d01761158538194e83afd90320fb068067105))
+
+    pat-menu is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document. The mouse handlers and the pending
+    close timer are removed on destroy.
+
+    Fixes:
+
+    - The options are read from `data-pat-menu`. Before, the parser was wrongly
+      named "fullscreen" and read `data-pat-fullscreen`.
+
+    - The `open` and `closed` classes are set on the menu items and not on the
+      hovered descendant elements. A parent item now closes together with its
+      sub items when the pointer leaves it.
+
+    - Opening a menu item only closes its open siblings. Before, the whole menu
+      was closed, which also closed the parent item when moving between sub
+      items.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. It is not created via `Base.extend` anymore and has no static `init`
+    method.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-minimalpattern:** Migrate to a class based pattern. ([ee16082](https://github.com/Patternslib/Patterns/commit/ee160823a9ec708cc1af6c6deaf8885a72ab3b32))
+
+    The minimal example pattern is now a clean BasePattern example: a static
+    parser for the options, an instance scoped click listener which is removed
+    on destroy, and the recommended test initialization style. Also fix the
+    option reference in the documentation, which referred to pat-fullscreen.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method were removed. Use
+    `new Pattern(el)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-modal:** Load the pattern implementation lazily. ([ae246b3](https://github.com/Patternslib/Patterns/commit/ae246b337f67b377fadd027f42100aec88a6a9e5))
+
+    The pattern implementation moved to modal--implementation.js and is loaded
+    when the pattern is used for the first time. modal.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of modal.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    modal--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-modal:** Migrate to a class based pattern. ([4bf9ab0](https://github.com/Patternslib/Patterns/commit/4bf9ab016da0103b66244ff70aa12a3f7efba433))
+
+    pat-modal is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document:
+
+    - The document keyup and click listeners and the window resize listener are
+      pattern instance scoped and removed on destroy. Before, closing one modal
+      removed the keyup/click listeners of all modals, and the resize and
+      reposition listeners were never removed and kept resizing removed modals.
+
+    - The jQuery listeners for pat-inject-content-loaded, patterns-injected and
+      pat-update use an instance scoped namespace and are removed on destroy.
+      Pending debounced resizes are not run after destroy.
+
+    - Closing the modal is now done by the new close() method. It can only run
+      once, removes the modal and destroys the pattern. destroy() itself only
+      cleans up. If an open modal is removed by other means, e.g. replaced by an
+      injection, the modal-active and modal-panel classes are removed from the
+      body as well.
+
+    - The options of the injection trigger are still merged in. The trigger is
+      now taken as the constructor's third argument.
+
+    Fix the "closing: outside" option: before, any click anywhere, including
+    inside the modal, closed it, because `this.$el.has(ev.target)` always
+    returned a truthy jQuery object. Now only clicks outside the modal close it.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. There is no jQuery plugin and no static init() anymore. To close a
+    modal call close() instead of destroy(); destroy() does not remove the modal
+    anymore.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-navigation:** Load the pattern implementation lazily. ([8ab08bb](https://github.com/Patternslib/Patterns/commit/8ab08bb9a18936575a1db4b3e794875595db9dc0))
+
+    The pattern implementation moved to navigation--implementation.js and is loaded
+    when the pattern is used for the first time. navigation.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of navigation.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    navigation--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-notification:** Load the pattern implementation lazily. ([f35d58b](https://github.com/Patternslib/Patterns/commit/f35d58bb6862e4abe4be351a4d52f24668337424))
+
+    The pattern implementation moved to notification--implementation.js and is loaded
+    when the pattern is used for the first time. notification.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of notification.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    notification--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-notification:** Migrate to a class based pattern. ([a55da57](https://github.com/Patternslib/Patterns/commit/a55da57affcf24f88d42f35d490261d5aafc2195))
+
+    pat-notification is now based on BasePattern and gets destroyed
+    automatically when its element is removed from the document:
+
+    - The healing timer of the notification panel is stopped on destroy.
+      Notifications created via injection do not depend on the triggering
+      element and keep healing on their own.
+
+    - The pat-inject-success listener on injection triggers is pattern instance
+      scoped.
+
+    Fix duplicate ids: every notification panel got the id "pat-notification-1",
+    because the counter was kept per instance. A module wide counter now gives
+    each panel a unique id.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. There is no jQuery plugin and no static init() anymore. The panel
+    element is available as the instance's panel property.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-push:** Migrate to a class based pattern. ([902d94a](https://github.com/Patternslib/Patterns/commit/902d94a697f3f0ac57d888bda672f4976b2e76b7))
+
+    pat-push is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document:
+
+    - The `push` event listener on the body is pattern instance scoped and
+      removed on destroy. Before, it was never removed and kept injecting into
+      removed elements.
+
+    - Content fetched after destroy is not injected anymore.
+
+    - Add tests.
+
+    Fix: the desktop notification permission was requested even if it was
+    already granted or denied, because the permission was checked with the `in`
+    operator on an array. Also, initialization no longer fails in browsers
+    without the Notification API.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. It is not created via `Base.extend` anymore and has no static `init`
+    method.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-scroll-box:** Migrate to a class based pattern. ([65db82e](https://github.com/Patternslib/Patterns/commit/65db82e98b5a60c4ee21b5cf8dddac22821303e1))
+
+    pat-scroll-box is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The scroll listener is instance scoped and removed on destroy.
+
+    - The pending scroll stop timeout is cleared on destroy, and an animation
+      frame queued before destroy doesn't update the classes anymore.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The static `init` method was removed, use `new Pattern(el)`.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-scroll-marker:** Load the pattern implementation lazily. ([8092bbb](https://github.com/Patternslib/Patterns/commit/8092bbbb0e2036f3b0d25af80585202d7fb60b9b))
+
+    The pattern implementation moved to scroll-marker--implementation.js and is loaded
+    when the pattern is used for the first time. scroll-marker.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of scroll-marker.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    scroll-marker--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-selectbox:** Migrate to a class based pattern. ([12ff4e6](https://github.com/Patternslib/Patterns/commit/12ff4e660ed2d82f848b0ee6183e56588365d414))
+
+    pat-selectbox is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The form reset listener is pattern instance scoped and removed on
+      destroy. The marker on the element which prevented binding the reset
+      listener twice is gone, so the pattern also handles form resets after
+      re-initialization.
+
+    - The jQuery change listeners on the select elements use an instance
+      specific namespace and are removed on destroy. Before, the old destroy
+      method only removed listeners on the pattern element, not on the
+      contained selects.
+
+    - A pending delayed update after a form reset is cancelled on destroy.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method were removed. Use
+    `new Pattern(el)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-slides:** Migrate to a class based pattern. ([dd88591](https://github.com/Patternslib/Patterns/commit/dd885915473d15768d33ae07c252bcc1a5b6c617))
+
+    pat-slides is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document:
+
+    - A running presentation is stopped on destroy, which removes its global
+      keydown, touchstart and resize listeners.
+
+    - The SlideDisplay and SlideHide listeners are instance scoped.
+
+    - Slides are rescanned when content is injected into the slideshow (composed
+      injection). This listener is scoped to the pattern element and removed on
+      destroy. It replaces a global document listener and a `destroy` event
+      hook, neither of which worked.
+
+    Fixes:
+
+    - pat-slides threw a TypeError on every page, because the plain object
+      pattern used `this.el`, which was undefined there.
+
+    - The `?slides=` URL filter crashed, because a string was passed instead of
+      an array. It now uses `searchParams.getAll()`, which also supports the
+      documented repeated `slides=` parameters.
+
+    - Rescanning after injection never happened, because the handler used the
+      wrong `this`.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class instead of a plain object. The static `init` and `setup` methods and
+    `_hook` were removed. The presentation is available as
+    `instance.presentation` instead of `$el.data("pat-slide")`.
+    `_remove_slides(ids)` now works on the pattern element.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-sortable:** Load the pattern implementation lazily. ([20cc75f](https://github.com/Patternslib/Patterns/commit/20cc75f6899a3674d9e4642e9ddc130651971c9b))
+
+    The pattern implementation moved to sortable--implementation.js and is loaded
+    when the pattern is used for the first time. sortable.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of sortable.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    sortable--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-sortable:** Migrate to a class based pattern. ([9e73a09](https://github.com/Patternslib/Patterns/commit/9e73a096ad28b2400b22676882f359816ef6f060))
+
+    pat-sortable is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The click, dragstart and dragend listeners on the sort handles are pattern
+      instance scoped and removed on destroy.
+
+    - The pat-update and patterns-injected handlers use an instance specific
+      jQuery namespace and are removed on destroy, together with drag handlers
+      of a drag operation in progress.
+
+    Fixes:
+
+    - A sortable ignores the handles of nested sortables now. Before, the outer
+      sortable took over the drag handling of the nested sortable's handles and
+      did not add a handle to its own items when the nested list had handles.
+
+    - The drop callback can be passed as option from JavaScript. Before, the
+      options were always re-parsed from the markup only, which cannot express
+      a function.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method were removed. Use
+    `new Pattern(el)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-subform:** Migrate to a class based pattern. ([8e14ecd](https://github.com/Patternslib/Patterns/commit/8e14ecd919e4a5344360b61296ede086325c069e))
+
+    pat-subform is now based on BasePattern and gets destroyed automatically
+    when its element is removed from the document:
+
+    - The submit listener on the subform, the keyboard listeners on its inputs
+      and the click listeners on its submit buttons are pattern instance scoped
+      and removed on destroy. They were jQuery handlers before and were never
+      removed.
+
+    Fixes:
+
+    - Pressing return in an input of an auto-submit subform submitted the
+      subform three times, once each for keydown, keypress and keyup. Only
+      keydown is handled now.
+
+    - When a child element of a submit button was clicked (e.g. an icon), the
+      formaction attribute was looked up on that child and ignored. The button
+      itself is used now.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method are gone. The keyboard
+    and click handlers are native event listeners now and are not called for
+    events triggered with jQuery's `trigger("keydown")`.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-switch:** Migrate to a class based pattern. ([99b2f3b](https://github.com/Patternslib/Patterns/commit/99b2f3b641b1c517f6460171f7082105fcbe20f0))
+
+    pat-switch is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document. The click handler is pattern
+    instance scoped and removed on destroy.
+
+    Fix: clicking a pat-switch on a link prevents the default action again.
+    This regressed in 78e475675, which checked `e.tagName` on the event instead
+    of the element's tag name.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin `$.fn.patternSwitch` was removed. Instead of
+    `$el.patternSwitch(options)` use `new Pattern(el, options)`. Instead of
+    `$el.patternSwitch("execute")` call `instance.execute()`, and instead of
+    `$el.patternSwitch("destroy")` call `instance.destroy()`. The instance is
+    available as `el["pattern-switch"]` instead of `$el.data("pattern-switch")`.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-syntax-highlight:** Load the pattern implementation lazily. ([694a4fb](https://github.com/Patternslib/Patterns/commit/694a4fbcd36fe2e7087f40218b815b898bb18189))
+
+    The pattern implementation moved to syntax-highlight--implementation.js and is loaded
+    when the pattern is used for the first time. syntax-highlight.js only registers a lazily
+    loaded placeholder, which keeps the implementation out of the eagerly loaded
+    patterns bundle.
+
+    Breaking change for JavaScript users: the default export of syntax-highlight.js is the
+    placeholder class, which returns a Promise of the pattern instance when
+    instantiated, and `parser` is not exported there anymore. Import
+    syntax-highlight--implementation.js to use the pattern class or the parser directly.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-tabs:** Migrate to a class based pattern. ([2e1ce08](https://github.com/Patternslib/Patterns/commit/2e1ce08ddfd87b0fc659aec501c02aadca546124))
+
+    pat-tabs is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document:
+
+    - The ResizeObserver is disconnected on destroy.
+
+    - The `pat-update` handler on the body uses an instance specific jQuery
+      namespace and is removed on destroy. Before, it was never removed and kept
+      adjusting removed tabs. Handlers of other pat-tabs instances are not
+      affected.
+
+    - Pending debounced adjustments and running adjustment loops stop after
+      destroy.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. The jQuery plugin and the static `init` method were removed. Use
+    `new Pattern(el)` instead.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-toggle:** Migrate to a class based pattern. ([9aa3258](https://github.com/Patternslib/Patterns/commit/9aa3258344d4c776089bc46eafee9c25519e5b56))
+
+    pat-toggle is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document:
+
+    - The options are parsed by BasePattern with `parser_multiple = true`, so
+      multiple toggles separated by `&&` keep working.
+
+    - The stored state (`store: local|session`) is still restored synchronously
+      during initialization.
+
+    - The event handlers on the element are removed on destroy and pending
+      debounced toggles are not run anymore after destroy. The handlers stay
+      jQuery based so that events triggered via jQuery are still handled.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class. It is not created via `Base.extend` anymore and has no static `init`
+    method. `ClassToggler`, `AttributeToggler` and `parser` are still exported.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+- **pat-zoom:** Migrate to a class based pattern. ([2789538](https://github.com/Patternslib/Patterns/commit/27895388750a8b41fe9cf1e508104fe01ece614a))
+
+    pat-zoom is now based on BasePattern and gets destroyed automatically when
+    its element is removed from the document. The change and input listeners on
+    the range slider are instance scoped and removed on destroy.
+
+    Breaking change for JavaScript users: the default export is now the pattern
+    class instead of a plain object. The static `init` and `onZoom` methods were
+    removed. Use `new Pattern(el)`. The slider is available as
+    `instance.slider` and `instance.zoom()` applies its value.
+
+    Ref: ADR 0009
+
+    Assisted-by: Claude Opus 5.5
+
+### Maintenance
+
+- **Build:** Let pnpm install the latest version of any @patternslib/* packages, which we control by our own. ([963fd18](https://github.com/Patternslib/Patterns/commit/963fd180f8388015a4f434c5a2e91f884661f892))
+- **Build:** Remove obsolete build:stats script. This is now done by a Makefile target. ([2731309](https://github.com/Patternslib/Patterns/commit/2731309beb9c0410e0f318564d2a8633a2c50c4b))
+- **docs:** Add ADR 0009 on migrating patterns to BasePattern. ([29bfc7f](https://github.com/Patternslib/Patterns/commit/29bfc7ff3b319e928dcf49395326b68b99a1db53))
+
+    Assisted-by: Claude Opus 5.5
+
+- **docs:** Add ADR 0010 on lazily loaded pattern implementations. ([dc66ebf](https://github.com/Patternslib/Patterns/commit/dc66ebfe20afc5f47f3c1dc848798d824796ee39))
+
+    Assisted-by: Claude Opus 5.5
+
+- **docs:** Document the Makefile targets and update the bundle analysis section. ([a8f4942](https://github.com/Patternslib/Patterns/commit/a8f494237211f2e4c4d6326def1346b9c8972b70))
+- **pat-markdown, pat-tooltip:** Support lazily loaded patterns from the registry. ([fb32514](https://github.com/Patternslib/Patterns/commit/fb325143e0c349b0c7c2df6b73025969dbfec4e4))
+
+    pat-markdown instantiates pat-syntax-highlight and pat-tooltip instantiates
+    pat-markdown from the patterns registry. Await the instances, as these
+    patterns might be registered as lazily loaded placeholders, which return a
+    Promise of the pattern instance.
+
+    Ref: ADR 0010
+
+    Assisted-by: Claude Opus 5.5
+
+- Update dependencies. ([ce6b491](https://github.com/Patternslib/Patterns/commit/ce6b491f27f95d5bc1a8371f89ce5575b125557b))
+- Update pnpm. ([55b7d33](https://github.com/Patternslib/Patterns/commit/55b7d337ee150fcc5fa45954fa8baee04562655b))
+
 ## [9.12.0-alpha.2](https://github.com/Patternslib/Patterns/compare/9.12.0-alpha.1...9.12.0-alpha.2) (2026-11-29)
 
 ### Bug Fixes
