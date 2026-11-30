@@ -56,10 +56,10 @@ class Pattern extends BasePattern {
             return;
         }
         this.observer?.disconnect();
-        // Close an open gallery overlay. The overlay template lives outside
-        // of the pattern element and would otherwise stay open.
-        this.gallery?.destroy();
-        this.gallery = null;
+        // Do not close an open gallery overlay. It lives outside of the
+        // pattern element and is independent of it. E.g. a gallery trigger in
+        // a pat-tooltip opens the overlay and closes the tooltip, which
+        // removes - and destroys - this pattern right after opening it.
         super.destroy();
     }
 
@@ -147,7 +147,19 @@ class Pattern extends BasePattern {
         const gallery = new PhotoSwipe(pswp_el, PhotoSwipeUI, this.images, pswp_options);
         this.gallery = gallery;
 
+        // Set when the gallery is closing or destroyed. Images might finish
+        // loading afterwards and must not update the closed gallery.
+        let closed = false;
+        const on_closed = () => {
+            closed = true;
+        };
+        gallery.listen("close", on_closed);
+        gallery.listen("destroy", on_closed);
+
         const gallery_reinit_sizes_debouncer = utils.debounce(() => {
+            if (closed) {
+                return;
+            }
             gallery.updateSize(true); // reinit Items
         }, 50);
 

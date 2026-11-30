@@ -48,6 +48,39 @@ describe("pat-autofocus", function () {
         expect(document.activeElement).toBe(should_be_active);
     });
 
+    it("3.1 - Don't steal the focus if it was moved before the autofocus timeout.", async () => {
+        document.body.innerHTML = `
+            <input name="i1" type="text" class="pat-autofocus"/>
+            <input name="i2" type="text"/>
+        `;
+        registry.scan(document.body);
+        await utils.timeout(1); // Wait for async pattern initialization.
+
+        // The user focuses another input before the autofocus timeout.
+        const i2 = document.querySelector("input[name=i2]");
+        i2.focus();
+
+        await utils.timeout(100); // Wait for autofocus timeout.
+
+        expect(document.activeElement).toBe(i2);
+    });
+
+    it("3.2 - Don't focus if a value was entered before the autofocus timeout.", async () => {
+        document.body.innerHTML = `
+            <input name="i1" type="text" class="pat-autofocus"/>
+            <input name="i2" type="text"/>
+        `;
+        registry.scan(document.body);
+        await utils.timeout(1); // Wait for async pattern initialization.
+
+        // A value is set, e.g. by the browser's password manager.
+        document.querySelector("input[name=i1]").value = "okay";
+
+        await utils.timeout(100); // Wait for autofocus timeout.
+
+        expect(document.activeElement).toBe(document.body);
+    });
+
     describe("pat-update and pat-inject support", function () {
         it("4.1 - Re-focus on pat-update.", async () => {
             document.body.innerHTML = `

@@ -156,6 +156,93 @@ describe("pat-gallery", function () {
 
             instance.gallery.close();
         });
+
+        it("Updates the image sizes of an open gallery when an image loads.", async function () {
+            document.body.innerHTML = `
+              <section class="pat-gallery">
+                <a class="a1" href="full-1.jpg"><img src="thumb-1.jpg" /></a>
+              </section>
+            `;
+            const el = document.querySelector(".pat-gallery");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            mock_pswp_options(instance);
+            // Unknown image size - the gallery loads the image to get it.
+            instance.images[0].w = 0;
+            instance.images[0].h = 0;
+
+            const loading_images = [];
+            jest.spyOn(window, "Image").mockImplementation(function () {
+                const img = {};
+                loading_images.push(img);
+                return img;
+            });
+
+            el.querySelector(".a1").dispatchEvent(new Event("click"));
+            const gallery = instance.gallery;
+            const spy_update_size = jest.spyOn(gallery, "updateSize");
+
+            for (const img of loading_images) {
+                img.onload({ target: { width: 200, height: 100 } });
+            }
+            await utils.timeout(100); // Wait for the debounced size update.
+
+            expect(spy_update_size).toHaveBeenCalledWith(true);
+            expect(instance.images[0].w).toBe(200);
+            expect(instance.images[0].h).toBe(100);
+
+            gallery.close();
+        });
+
+        it("Does not update a closed gallery when an image loads late.", async function () {
+            document.body.innerHTML = `
+              <section class="pat-gallery">
+                <a class="a1" href="full-1.jpg"><img src="thumb-1.jpg" /></a>
+              </section>
+            `;
+            const el = document.querySelector(".pat-gallery");
+            const instance = new Pattern(el);
+            await events.await_pattern_init(instance);
+
+            mock_pswp_options(instance);
+            // Unknown image size - the gallery loads the image to get it.
+            instance.images[0].w = 0;
+            instance.images[0].h = 0;
+
+            // Capture the images loaded by the gallery. jsdom does not load
+            // images, so we fire onload manually.
+            const loading_images = [];
+            jest.spyOn(window, "Image").mockImplementation(function () {
+                const img = {};
+                loading_images.push(img);
+                return img;
+            });
+
+            el.querySelector(".a1").dispatchEvent(new Event("click"));
+            const gallery = instance.gallery;
+            expect(loading_images.length).toBeGreaterThan(0);
+
+            // Close the gallery before the image has loaded.
+            gallery.close();
+            await utils.timeout(1);
+            expect(instance.gallery).toBe(null);
+
+            const spy_update_size = jest.spyOn(gallery, "updateSize");
+            const errors = [];
+            const on_error = (e) => errors.push(e.error);
+            window.addEventListener("error", on_error);
+
+            // The image loads late.
+            for (const img of loading_images) {
+                img.onload({ target: { width: 100, height: 100 } });
+            }
+            await utils.timeout(100); // Wait for the debounced size update.
+            window.removeEventListener("error", on_error);
+
+            expect(spy_update_size).not.toHaveBeenCalled();
+            expect(errors).toEqual([]);
+        });
     });
 
     describe("Destroy", function () {
@@ -187,9 +274,17 @@ describe("pat-gallery", function () {
             expect(instance.destroyed).toBe(true);
             expect(el["pattern-gallery"]).toBeUndefined();
             expect(spy_disconnect).toHaveBeenCalledTimes(1);
+
+            // An open gallery overlay stays open. It lives outside of the
+            // pattern element and is independent of it. E.g. a gallery
+            // trigger in a pat-tooltip opens the overlay and closes the
+            // tooltip, which removes the gallery element.
+            expect(spy_gallery_destroy).not.toHaveBeenCalled();
+            expect(instance.template.hasAttribute("hidden")).toBe(false);
+
+            // The overlay can still be closed.
+            gallery.close();
             expect(spy_gallery_destroy).toHaveBeenCalledTimes(1);
-            expect(instance.gallery).toBe(null);
-            // The overlay is hidden again.
             expect(instance.template.hasAttribute("hidden")).toBe(true);
 
             // No more reinitialization on changes.

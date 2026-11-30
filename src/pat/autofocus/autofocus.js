@@ -59,9 +59,21 @@ class Pattern extends BasePattern {
             //       initializing in the end the first pattern which matches
             //       the conditions.
             clearTimeout(scheduled_task);
+            // Remember the focused element to detect focus changes until the
+            // scheduled task runs.
+            const active_el = document.activeElement;
             scheduled_task = setTimeout(() => {
-                this.el.focus();
                 scheduled_task = null;
+                if (this.destroyed || document.activeElement !== active_el) {
+                    // The focus was moved in the meantime, e.g. by the user.
+                    // Do not steal it.
+                    return;
+                }
+                if (this.el.value !== "") {
+                    // A value was entered in the meantime.
+                    return;
+                }
+                this.el.focus();
             }, 100);
         }
     }
