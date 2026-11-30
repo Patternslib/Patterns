@@ -36,13 +36,13 @@
         "tippy.js": "^6.3.7"
     },
     "devDependencies": {
-        "@patternslib/dev": "^4.4.0",
+        "@patternslib/dev": "^4.6.0",
         "@patternslib/pat-content-mirror": "^4.0.2",
-        "@patternslib/pat-doclock": "^3.0.1",
-        "@patternslib/pat-shopping-cart": "^3.0.1",
+        "@patternslib/pat-doclock": "^4.0.0",
+        "@patternslib/pat-shopping-cart": "^4.0.0",
         "@patternslib/pat-sortable-table": "^4.0.0",
         "@patternslib/pat-tiptap": "^4.11.1",
-        "@patternslib/pat-upload": "^3.1.2",
+        "@patternslib/pat-upload": "^4.0.0",
         "css.escape": "^1.5.1",
         "pegjs": "0.11.0-master.b7b87ea"
     },
