@@ -68,6 +68,9 @@ class Pattern extends BasePattern {
 
     tippy = null;
 
+    // The element which was pressed outside of the tooltip, if any.
+    outside_press_target = null;
+
     active_class = "tooltip-active-hover";
     inactive_class = "tooltip-inactive";
 
@@ -88,6 +91,7 @@ class Pattern extends BasePattern {
             hideOnClick: this.options.closing === "close-button" ? false : true,
             ignoreAttributes: true,
             interactive: true,
+            onClickOutside: this._onClickOutside.bind(this),
             onHide: this._onHide.bind(this),
             onShow: this._onShow.bind(this),
             trigger: "click",
@@ -359,7 +363,42 @@ class Pattern extends BasePattern {
         this._initialize_content();
     }
 
+    _onClickOutside(instance, event) {
+        // Tippy hides the tooltip right after calling this hook. Remember the
+        // pressed element for ``_onHide``, but only for this event.
+        this.outside_press_target = event.composedPath?.()[0] || event.target;
+        setTimeout(() => (this.outside_press_target = null));
+    }
+
+    _is_in_nested_tooltip(target) {
+        // Check if the target is in the popper of a tooltip, which was opened
+        // from within this tooltip's popper - directly or via further nested
+        // tooltips. Those poppers are usually appended to the body and not
+        // to this popper, so Tippy treats a press in them as outside press.
+        const own_popper = this.tippy.popper;
+        let popper = target?.closest?.("[data-tippy-root]");
+        while (popper && popper !== own_popper) {
+            const reference = popper._tippy?.reference;
+            if (!reference) {
+                return false;
+            }
+            if (own_popper.contains(reference)) {
+                return true;
+            }
+            popper = reference.closest("[data-tippy-root]");
+        }
+        return false;
+    }
+
     _onHide() {
+        const outside_press_target = this.outside_press_target;
+        this.outside_press_target = null;
+        if (this._is_in_nested_tooltip(outside_press_target)) {
+            // Keep this tooltip open while the user interacts with a nested
+            // tooltip. Hiding would also destroy the nested tooltip.
+            return false;
+        }
+
         if (this.options.markInactive) {
             this.el.classList.remove(this.active_class);
             this.el.classList.add(this.inactive_class);

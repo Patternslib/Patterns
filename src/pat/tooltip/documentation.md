@@ -119,6 +119,13 @@ For example, setting closing to `sticky`:
      …
     </a>
 
+### Nested tooltips
+
+A tooltip can contain the trigger of another tooltip, e.g. for a submenu.
+Clicking within the nested tooltip does not count as clicking outside of the
+outer tooltip, so both stay open.
+Clicking outside of both closes both.
+
 ### AJAX tooltips
 
 The tooltip content can be loaded via an AJAX request by providing an ajax

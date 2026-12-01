@@ -1945,4 +1945,108 @@ this will be extracted.
             delete global.fetch;
         });
     });
+
+    describe("12 - Nested tooltips", () => {
+        // A tooltip in the content of another tooltip. Both poppers are
+        // appended to the body, so the inner popper is not a DOM child of the
+        // outer popper.
+        const fetch_by_url = (url) => {
+            const contents = {
+                "http://test.com/outer": `
+                    <a class="pat-tooltip" id="inner"
+                       href="http://test.com/inner"
+                       data-pat-tooltip="source: ajax"
+                    >Inner</a>`,
+                "http://test.com/inner": `
+                    <a class="close-panel" id="action" href="#action">Action</a>`,
+            };
+            return Promise.resolve({
+                text: () => Promise.resolve(contents[url] || ""),
+            });
+        };
+
+        const press = (el, button = 0) => {
+            el.dispatchEvent(
+                new MouseEvent("mousedown", { bubbles: true, cancelable: true, button })
+            );
+        };
+
+        const open_nested = async () => {
+            global.fetch = jest.fn().mockImplementation(fetch_by_url);
+            const $outer_el = testutils.createTooltip({
+                data: "source: ajax",
+                href: "http://test.com/outer",
+            });
+            const outer = new Pattern($outer_el);
+            await events.await_pattern_init(outer);
+
+            testutils.click($outer_el);
+            await utils.timeout(1);
+            await utils.timeout(1); // wait for the fetch
+            await utils.timeout(1); // wait for the inner tooltip init
+            const inner_el = document.querySelector("#inner");
+            const inner = inner_el["pattern-tooltip"];
+            while (!inner.tippy) {
+                await utils.timeout(1); // wait for the inner tippy instance
+            }
+
+            inner_el.click();
+            await utils.timeout(1);
+            await utils.timeout(1); // wait for the fetch
+            const action = document.querySelector("#action");
+            expect(action).toBeTruthy();
+            expect(outer.tippy.popper.contains(inner.tippy.popper)).toBe(false);
+            return { outer, inner, action };
+        };
+
+        afterEach(() => {
+            delete global.fetch;
+        });
+
+        it("12.1 - Pressing in the inner tooltip does not close the outer one.", async () => {
+            const { outer, inner, action } = await open_nested();
+
+            press(action);
+            await utils.timeout(1);
+
+            expect(outer.tippy.state.isVisible).toBe(true);
+            expect(inner.tippy.state.isVisible).toBe(true);
+            expect(inner.destroyed).toBe(false);
+            expect(action.isConnected).toBe(true);
+        });
+
+        it("12.2 - Right-clicking in the inner tooltip does not close the outer one.", async () => {
+            const { outer, inner, action } = await open_nested();
+
+            press(action, 2);
+            await utils.timeout(1);
+
+            expect(outer.tippy.state.isVisible).toBe(true);
+            expect(inner.tippy.state.isVisible).toBe(true);
+            expect(action.isConnected).toBe(true);
+        });
+
+        it("12.3 - Pressing outside of both tooltips closes both.", async () => {
+            const { outer, inner, action } = await open_nested();
+
+            press(document.querySelector("#lab"));
+            await utils.timeout(1);
+
+            expect(outer.tippy.state.isVisible).toBe(false);
+            expect(inner.destroyed).toBe(true);
+            expect(action.isConnected).toBe(false);
+        });
+
+        it("12.4 - A later programmatic hide is not cancelled by an earlier press.", async () => {
+            const { outer, action } = await open_nested();
+
+            press(action);
+            await utils.timeout(1);
+            expect(outer.tippy.state.isVisible).toBe(true);
+
+            outer.tippy.hide();
+            await utils.timeout(1);
+            expect(outer.tippy.state.isVisible).toBe(false);
+        });
+    });
 });
