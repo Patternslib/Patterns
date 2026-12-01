@@ -4,7 +4,7 @@
     "title": "Markup patterns to drive behaviour.",
     "description": "Patternslib is a JavaScript library that enables designers to build rich interactive prototypes without the need for writing any Javascript. All events are triggered by classes and other attributes in the HTML, without abusing the HTML as a programming language. Accessibility, SEO and well structured HTML are core values of Patterns.",
     "license": "BSD-3-Clause",
-    "packageManager": "pnpm@12.23.0",
+    "packageManager": "pnpm@12.25.1",
     "dependencies": {
         "@fullcalendar/adaptive": "^5.11.3",
         "@fullcalendar/core": "^5.11.3",
@@ -36,7 +36,7 @@
         "tippy.js": "^6.3.7"
     },
     "devDependencies": {
-        "@patternslib/dev": "^4.6.0",
+        "@patternslib/dev": "^4.7.2",
         "@patternslib/pat-content-mirror": "^4.0.2",
         "@patternslib/pat-doclock": "^4.0.0",
         "@patternslib/pat-shopping-cart": "^4.0.0",
